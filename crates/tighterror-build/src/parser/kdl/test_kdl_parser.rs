@@ -904,4 +904,5 @@ fn test_field_lifetimes() {
         .map(|f| f.lifetimes.as_slice())
         .collect();
     assert_eq!(fields, [&["b"][..], &["a"], &["b"]]);
+    assert_eq!(c.lifetimes(), ["a", "b"]);
 }

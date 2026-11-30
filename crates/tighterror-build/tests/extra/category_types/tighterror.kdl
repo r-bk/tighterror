@@ -5,10 +5,32 @@ module errors {
     }
     category Args {
         spec { doc "Command line errors category." }
-        error NO_SUCH_OPTION display="The command line has an unknown option."
+        error NO_SUCH_OPTION display="The command line has an unknown option." {
+            spec { format "no such option: {arg:?}" }
+            field arg type="std::ffi::OsString" {
+                spec { doc "The unknown option." }
+            }
+        }
         error CONFLICTING_OPTIONS display="The options don't go together."
         error NO_VALUE {
             spec { doc "An option lacks its value." }
+        }
+        error BAD_NUMBER display="An option takes a number." {
+            spec { format "{option} takes a number, not {f:?}" }
+            field option type="&'static str" {
+                spec { doc "The option." }
+            }
+            field f type=String {
+                spec { doc "The value of the option." }
+            }
+            field index type=usize {
+                spec { doc "The position of the value." }
+            }
+        }
+        error TOO_MANY display="The command line has too many arguments." {
+            field count type=usize {
+                spec { doc "The number of arguments." }
+            }
         }
     }
     category Io {
@@ -54,5 +76,29 @@ module nested_errors {
             category-type #true
         }
         error BAD_FILE display="Processor file is malformed or missing."
+    }
+    category Net {
+        spec {
+            doc "Network errors category."
+            category-type #true
+        }
+        error REFUSED display="A connection was refused." {
+            spec { format "{peer} refused the connection to port {port}" }
+            field peer type="&'p str" {
+                spec { doc "The peer." }
+            }
+            field port type=u16 {
+                spec { doc "The port." }
+            }
+        }
+        error SLOW_HOST display="A host answers too slowly." {
+            spec { format "[{host:>width$}] answers too slowly" }
+            field host type="&'h str" {
+                spec { doc "The host." }
+            }
+            field width type=usize {
+                spec { doc "The width of the host column." }
+            }
+        }
     }
 }

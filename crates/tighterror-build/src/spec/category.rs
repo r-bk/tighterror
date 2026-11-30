@@ -36,6 +36,18 @@ impl CategorySpec {
         casing::convert_case(&self.name, UpperCamel, Snake)
     }
 
+    pub fn lifetimes(&self) -> Vec<String> {
+        let mut lifetimes: Vec<String> = self
+            .errors
+            .iter()
+            .flat_map(|e| &e.fields)
+            .flat_map(|f| f.lifetimes.iter().cloned())
+            .collect();
+        lifetimes.sort();
+        lifetimes.dedup();
+        lifetimes
+    }
+
     pub fn category_type_name(&self) -> String {
         match self.category_type_name {
             Some(ref n) => n.clone(),
