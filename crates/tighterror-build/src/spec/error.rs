@@ -12,6 +12,16 @@ pub struct ErrorSpec {
     pub display: Option<String>,
     pub doc: Option<String>,
     pub oes: OverridableErrorSpec,
+    pub fields: Vec<FieldSpec>,
+    pub format: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct FieldSpec {
+    pub name: String,
+    pub ty: String,
+    pub lifetimes: Vec<String>,
+    pub doc: Option<String>,
 }
 
 impl ErrorSpec {
