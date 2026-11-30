@@ -150,6 +150,7 @@ impl<'a> KdlParser<'a> {
                     ERROR_TRAIT => m.error_trait = Some(self.boolean(key, sn, v)?),
                     FLAT_KINDS => m.flat_kinds = Some(self.boolean(key, sn, v)?),
                     DOC_FROM_DISPLAY => m.oes.doc_from_display = Some(self.boolean(key, sn, v)?),
+                    CATEGORY_TYPE => m.category_type = Some(self.boolean(key, sn, v)?),
                     REPR => m.repr = Some(self.repr(key, sn, v)?),
                     _ => return self.unknown_setting(MODULE, key, sn),
                 }
@@ -220,6 +221,21 @@ impl<'a> KdlParser<'a> {
                 match key {
                     DOC => c.doc = Some(self.string(key, sn, v)?),
                     DOC_FROM_DISPLAY => c.oes.doc_from_display = Some(self.boolean(key, sn, v)?),
+                    CATEGORY_TYPE => match v {
+                        KdlValue::Bool(b) => c.category_type = Some(*b),
+                        KdlValue::String(s) => {
+                            self.at(sn, check_module_ident(s, key))?;
+                            c.category_type = Some(true);
+                            c.category_type_name = Some(s.clone());
+                        }
+                        _ => {
+                            error!(
+                                "{}: `{key}` must be a bool or a type name: {v}",
+                                self.node_pos(sn)
+                            );
+                            return BAD_VALUE_TYPE.into();
+                        }
+                    },
                     WRAP_ERROR_TYPE => error_type = Some(self.type_path(key, sn, v)?),
                     WRAP_KIND_TYPE => kind_type = Some(self.type_path(key, sn, v)?),
                     _ => return self.unknown_setting(CATEGORY, key, sn),
@@ -243,9 +259,9 @@ impl<'a> KdlParser<'a> {
             }
         };
         if c.wrapped.is_some() {
-            if c.oes.doc_from_display.is_some() {
+            if c.oes.doc_from_display.is_some() || c.category_type.is_some() {
                 error!(
-                    "{}: category `{}` wraps another error, so `{DOC_FROM_DISPLAY}` doesn't apply",
+                    "{}: category `{}` wraps another error, so `{DOC_FROM_DISPLAY}` and `{CATEGORY_TYPE}` don't apply",
                     self.node_pos(n),
                     c.name
                 );

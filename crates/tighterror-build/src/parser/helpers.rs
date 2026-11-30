@@ -174,7 +174,50 @@ pub fn check_module(m: &ModuleSpec) -> Result<(), TbError> {
     if m.flat_kinds() {
         check_module_error_name_uniqueness(m.errors_iter().map(|e| e.name.as_str()))?;
     }
-    check_struct_names_collision(m)
+    check_struct_names_collision(m)?;
+    check_category_types(m)
+}
+
+fn check_rust_ident(ident: &str, desc: &str) -> Result<(), TbError> {
+    if syn::parse_str::<syn::Ident>(ident).is_err() {
+        log::error!("{desc} is not a Rust identifier: {ident}");
+        return BAD_NAME.into();
+    }
+    Ok(())
+}
+
+fn check_category_types(m: &ModuleSpec) -> Result<(), TbError> {
+    let names: Vec<String> = m
+        .category_type_categories()
+        .map(|c| c.category_type_name())
+        .collect();
+    check_name_uniqueness("category type", names.iter().map(|n| n.as_str()))?;
+    for c in m.category_type_categories() {
+        let name = c.category_type_name();
+        check_rust_ident(&name, "category type name")?;
+        for (kw, other) in [
+            (kws::ERR_NAME, m.err_name()),
+            (kws::ERR_KIND_NAME, m.err_kind_name()),
+            (kws::ERR_CAT_NAME, m.err_cat_name()),
+        ] {
+            if name == other {
+                log::error!(
+                    "category type name of category `{}` equals the module's `{kw}`: {name}",
+                    c.name
+                );
+                return NAME_COLLISION.into();
+            }
+        }
+        let variants: Vec<String> = c.errors.iter().map(|e| e.variant_name()).collect();
+        for v in &variants {
+            check_rust_ident(v, "category type variant name")?;
+        }
+        check_name_uniqueness(
+            &format!("`{name}` variant"),
+            variants.iter().map(|v| v.as_str()),
+        )?;
+    }
+    Ok(())
 }
 
 pub fn check_struct_names_collision(m: &ModuleSpec) -> Result<(), TbError> {

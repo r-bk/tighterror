@@ -147,6 +147,7 @@ module errors {
         error-trait #false
         flat-kinds #false
         doc-from-display #true
+        category-type #true
         repr u32
     }
     category General {
@@ -169,6 +170,7 @@ module errors {
     assert_eq!(m.error_trait, Some(false));
     assert_eq!(m.flat_kinds, Some(false));
     assert_eq!(m.oes.doc_from_display, Some(true));
+    assert_eq!(m.category_type, Some(true));
     assert_eq!(m.repr, Some(ReprType::U32));
 }
 
@@ -219,12 +221,13 @@ fn test_category_settings() {
 
     // set every category setting once
     let s = in_category(
-        "spec { doc \"Category doc.\"; doc-from-display #true }",
+        "spec { doc \"Category doc.\"; doc-from-display #true; category-type #true }",
         "error BAD_FILE",
     );
     let c = &KdlParser::parse_str(&s).unwrap().modules[0].categories[0];
     assert_eq!(c.doc.as_deref(), Some("Category doc."));
     assert_eq!(c.oes.doc_from_display, Some(true));
+    assert_eq!(c.category_type, Some(true));
 
     // a module setting is unknown in a category
     let s = in_category("spec { flat-kinds #true }", "error BAD_FILE");
@@ -291,11 +294,20 @@ fn test_wrapped_category() {
     let spec = "spec { wrap-error-type text::Error; wrap-kind-type text::ErrorKind }";
     let s = with_wrapping_category(spec, "error BAD_GLYPH");
     assert_eq!(kind(&s), BAD_OBJECT_ATTRIBUTE);
-    let with_default = "spec { wrap-error-type text::Error; wrap-kind-type text::ErrorKind; doc-from-display #true }";
-    assert_eq!(
-        kind(&with_wrapping_category(with_default, "")),
-        BAD_OBJECT_ATTRIBUTE
-    );
+    for default in [
+        "doc-from-display #true",
+        "category-type #true",
+        "category-type #false",
+    ] {
+        let spec = format!(
+            "spec {{ wrap-error-type text::Error; wrap-kind-type text::ErrorKind; {default} }}"
+        );
+        assert_eq!(
+            kind(&with_wrapping_category(&spec, "")),
+            BAD_OBJECT_ATTRIBUTE,
+            "{default}"
+        );
+    }
 
     // a module whose only category wraps is rejected
     let s = format!("module errors {{\n category Text {{ {spec} }}\n}}\n");
@@ -598,4 +610,104 @@ fn test_variant_type_is_unknown() {
     ] {
         assert_eq!(kind(&s), BAD_OBJECT_ATTRIBUTE, "{s}");
     }
+}
+
+// Checks which categories get a category type and under which name. It
+// simulates a module default that one category turns off, a category that
+// names its type, and a wrapping category that the default skips.
+#[test]
+fn test_category_type() {
+    log_init();
+
+    // a module default, a category that turns it off, a named type and a
+    // wrapping category
+    let s = "module errors {
+ spec { category-type #true }
+ category Args { error NO_VALUE }
+ category General { spec { category-type #false }; error TIMEOUT }
+ category Io { spec { category-type FileError }; error NO_FILE }
+ category Text { spec { wrap-error-type text::Error; wrap-kind-type text::ErrorKind } }
+}";
+    let m = &KdlParser::parse_str(s).unwrap().modules[0];
+    let types: Vec<(String, bool)> = m
+        .categories
+        .iter()
+        .map(|c| (c.category_type_name(), m.cat_has_category_type(c)))
+        .collect();
+    assert_eq!(
+        types,
+        [
+            ("ArgsError".to_owned(), true),
+            ("GeneralError".to_owned(), false),
+            ("FileError".to_owned(), true),
+            ("TextError".to_owned(), false),
+        ]
+    );
+
+    // without a default, a category gets no category type
+    let s = in_category("", "error A_ERR");
+    let m = &KdlParser::parse_str(&s).unwrap().modules[0];
+    assert!(!m.cat_has_category_type(&m.categories[0]));
+
+    // the module takes a bool, not a name, and an error doesn't take it
+    assert_eq!(
+        kind(&with_module_spec("category-type ArgsError")),
+        BAD_VALUE_TYPE
+    );
+    let s = in_category("", "error A_ERR { spec { category-type #true } }");
+    assert_eq!(kind(&s), BAD_OBJECT_ATTRIBUTE);
+
+    // a category takes a bool or a name
+    let s = in_category("spec { category-type 1 }", "error A_ERR");
+    assert_eq!(kind(&s), BAD_VALUE_TYPE);
+}
+
+// Checks the names of category types and of their variants. It simulates
+// malformed names, names that the module's other types take, two
+// categories that want one name, and errors whose variant names clash.
+#[test]
+fn test_category_type_names() {
+    log_init();
+
+    // a name follows the type name rules and is not a reserved name
+    for (bad, k) in BAD_TYPE_NAMES {
+        let s = in_category(&format!("spec {{ category-type {bad} }}"), "error A_ERR");
+        assert_eq!(kind(&s), k, "{bad}");
+    }
+    let s = in_category("spec { category-type ErrorKind }", "error A_ERR");
+    assert_eq!(kind(&s), BAD_MODULE_IDENTIFIER);
+
+    // a name, given or derived, cannot be the name of another type of the
+    // module
+    for key in ["err-name", "err-kind-name", "err-cat-name"] {
+        let s = format!(
+            "module errors {{\n spec {{ {key} GeneralError }}\n category General {{ spec {{ category-type #true }}; error A_ERR }}\n}}"
+        );
+        assert_eq!(kind(&s), NAME_COLLISION, "{key}");
+    }
+
+    // without a category type the name is free
+    let s =
+        "module errors {\n spec { err-name GeneralError }\n category General { error A_ERR }\n}";
+    assert!(KdlParser::parse_str(s).is_ok());
+
+    // two categories cannot have category types of the same name
+    for name in ["Same", "TwoError"] {
+        let s = format!(
+            "module errors {{\n category One {{ spec {{ category-type {name} }}; error A_ERR }}\n category Two {{ spec {{ category-type #true }}; error B_ERR }}\n category Three {{ spec {{ category-type Same }}; error C_ERR }}\n}}"
+        );
+        assert_eq!(kind(&s), NON_UNIQUE_NAME, "{name}");
+    }
+
+    // two errors cannot give the same variant name
+    let s = in_category("spec { category-type #true }", "error A_B1\nerror A_B_1");
+    assert_eq!(kind(&s), NON_UNIQUE_NAME);
+    let s = in_category("", "error A_B1\nerror A_B_1");
+    assert!(KdlParser::parse_str(&s).is_ok());
+
+    // a variant name cannot be a keyword
+    let s = in_category("spec { category-type #true }", "error SELF");
+    assert_eq!(kind(&s), BAD_NAME);
+    let s = in_category("", "error SELF");
+    assert!(KdlParser::parse_str(&s).is_ok());
 }
