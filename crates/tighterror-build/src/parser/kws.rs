@@ -9,6 +9,9 @@ pub const DOC: &str = "doc";
 pub const DISPLAY: &str = "display";
 pub const DOC_FROM_DISPLAY: &str = "doc-from-display";
 pub const CATEGORY_TYPE: &str = "category-type";
+pub const FIELD: &str = "field";
+pub const TYPE: &str = "type";
+pub const FORMAT: &str = "format";
 pub const FLAT_KINDS: &str = "flat-kinds";
 pub const ERR_DOC: &str = "err-doc";
 pub const ERR_KIND_DOC: &str = "err-kind-doc";
@@ -23,7 +26,7 @@ pub const REPR: &str = "repr";
 pub const WRAP_ERROR_TYPE: &str = "wrap-error-type";
 pub const WRAP_KIND_TYPE: &str = "wrap-kind-type";
 
-pub const ALL_KWS: [&str; 23] = [
+pub const ALL_KWS: [&str; 26] = [
     SPEC,
     MODULE,
     CATEGORY,
@@ -34,6 +37,9 @@ pub const ALL_KWS: [&str; 23] = [
     DISPLAY,
     DOC_FROM_DISPLAY,
     CATEGORY_TYPE,
+    FIELD,
+    TYPE,
+    FORMAT,
     FLAT_KINDS,
     ERR_DOC,
     ERR_KIND_DOC,

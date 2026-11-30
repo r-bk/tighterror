@@ -3,8 +3,8 @@ use crate::{
     errors::TbErrorKind,
     parser::{kdl::*, testing::log_init},
     spec::{
-        CategorySpec, ErrorSpec, MainSpec, ModuleSpec, OverridableErrorSpec, ReprType, Spec,
-        WrappedSpec,
+        CategorySpec, ErrorSpec, FieldSpec, MainSpec, ModuleSpec, OverridableErrorSpec, ReprType,
+        Spec, WrappedSpec,
     },
 };
 
@@ -710,4 +710,198 @@ fn test_category_type_names() {
     assert_eq!(kind(&s), BAD_NAME);
     let s = in_category("", "error SELF");
     assert!(KdlParser::parse_str(&s).is_ok());
+}
+
+// An error A_ERR with the given body, in a category with a category type.
+fn error_with(body: &str) -> String {
+    in_category(
+        "spec { category-type #true }",
+        &format!("error A_ERR {{\n{body}\n}}"),
+    )
+}
+
+// Checks that the fields and the format of an error map to the spec model.
+// It simulates the error of a command line parser that keeps the bad
+// argument and its position, and shows the argument alone.
+#[test]
+fn test_fields_and_format() {
+    log_init();
+
+    // two fields, one with a doc, and a format that names one of them
+    let s = error_with(
+        "spec { format \"no such option: {arg:?}\" }
+         field arg type=\"std::ffi::OsString\" { spec { doc \"The option.\" } }
+         field index type=usize",
+    );
+    let e = &KdlParser::parse_str(&s).unwrap().modules[0].categories[0].errors[0];
+    assert_eq!(e.format.as_deref(), Some("no such option: {arg:?}"));
+    assert_eq!(
+        e.fields,
+        [
+            FieldSpec {
+                name: "arg".into(),
+                ty: "std::ffi::OsString".into(),
+                doc: Some("The option.".into()),
+                lifetimes: vec![],
+            },
+            FieldSpec {
+                name: "index".into(),
+                ty: "usize".into(),
+                doc: None,
+                lifetimes: vec![],
+            },
+        ]
+    );
+
+    // fields without a format, of types that are not paths
+    let s = error_with("field pair type=\"(u8, &'static str)\"\nfield bytes type=\"[u8; 4]\"");
+    let e = &KdlParser::parse_str(&s).unwrap().modules[0].categories[0].errors[0];
+    assert_eq!(e.format, None);
+    assert_eq!(e.fields.len(), 2);
+
+    // a module default gives the category the category type that fields need
+    let s = "module errors {\n spec { category-type #true }\n category General { error A_ERR { field arg type=u8 } }\n}";
+    assert!(KdlParser::parse_str(s).is_ok());
+}
+
+// Checks the mistakes in the fields and the format of an error. It
+// simulates fields without a type or with a bad name, formats that name no
+// field, and fields or formats in a category without a category type.
+#[test]
+fn test_bad_fields_and_formats() {
+    log_init();
+
+    for (body, k) in [
+        // a field without a type, or with a type that is not a Rust type
+        ("field arg", MISSING_ATTRIBUTE),
+        ("field arg type=\"Vec<\"", BAD_NAME),
+        ("field arg type=1", BAD_VALUE_TYPE),
+        // a name that repeats, is not in lower_snake_case or is a keyword
+        ("field arg type=u8\nfield arg type=u16", NON_UNIQUE_NAME),
+        ("field Arg type=u8", BAD_IDENTIFIER_CASE),
+        ("field _arg type=u8", BAD_IDENTIFIER_CASE),
+        ("field type type=u8", BAD_NAME),
+        ("field gen type=u8", BAD_NAME),
+        // a field takes `type` on its line and `doc` in its spec alone
+        ("field arg type=u8 doc=\"x\"", BAD_OBJECT_ATTRIBUTE),
+        (
+            "field arg type=u8 { spec { display \"x\" } }",
+            BAD_OBJECT_ATTRIBUTE,
+        ),
+        (
+            "field arg type=u8 { field b type=u8 }",
+            BAD_OBJECT_ATTRIBUTE,
+        ),
+        // an error holds no node other than spec and field
+        ("display \"x\"", BAD_OBJECT_ATTRIBUTE),
+        // a format without fields
+        ("spec { format \"x\" }", MISSING_ATTRIBUTE),
+        // a placeholder that names no field, a positional one, an unclosed
+        // brace
+        ("spec { format \"{other}\" }\nfield arg type=u8", BAD_NAME),
+        (
+            "spec { format \"{}\" }\nfield arg type=u8",
+            BAD_OBJECT_ATTRIBUTE,
+        ),
+        (
+            "spec { format \"{arg\" }\nfield arg type=u8",
+            BAD_OBJECT_ATTRIBUTE,
+        ),
+    ] {
+        assert_eq!(kind(&error_with(body)), k, "{body}");
+    }
+
+    // without a category type, a field or a format is rejected, also when
+    // the category turns the module default off
+    for body in [
+        "field arg type=u8",
+        "spec { format \"{arg}\" }\nfield arg type=u8",
+    ] {
+        let s = in_category("", &format!("error A_ERR {{\n{body}\n}}"));
+        assert_eq!(kind(&s), BAD_OBJECT_ATTRIBUTE, "{body}");
+        let s = format!(
+            "module errors {{\n spec {{ category-type #true }}\n category General {{\n spec {{ category-type #false }}\n error A_ERR {{\n{body}\n }}\n }}\n}}"
+        );
+        assert_eq!(kind(&s), BAD_OBJECT_ATTRIBUTE, "{body}");
+    }
+}
+
+// Checks the field types that parse as Rust types but can't be the type of
+// a field of the generated enum, whose lifetime parameters come from the
+// fields. It simulates borrowed, unsized and inferred types, and the types
+// that are fine.
+#[test]
+fn test_field_types() {
+    log_init();
+
+    // a field type is sized and complete, and its lifetimes are 'static or
+    // a single lowercase letter
+    for ty in [
+        "&str",
+        "&'_ str",
+        "&'ab str",
+        "&'A str",
+        "Vec<&str>",
+        "Cow<'_, str>",
+        "Box<dyn std::error::Error + 'abc>",
+        "_",
+        "Vec<_>",
+        "impl std::fmt::Display",
+        "str",
+        "[u8]",
+        "dyn std::error::Error",
+        "Self",
+        "Option<Box<Self>>",
+    ] {
+        let s = error_with(&format!("field arg type=\"{ty}\""));
+        assert_eq!(kind(&s), BAD_VALUE_TYPE, "{ty}");
+    }
+
+    // owned types, borrows with a named lifetime, and lifetimes that a
+    // closure or a function pointer takes for itself
+    for ty in [
+        "&'a str",
+        "&'static str",
+        "Vec<&'z str>",
+        "std::borrow::Cow<'b, str>",
+        "Box<dyn std::error::Error + Send + Sync + 'a>",
+        "Box<dyn Fn(&str) -> bool>",
+        "fn(&str) -> usize",
+        "for<'xy> fn(&'xy str)",
+        "[u8; 4]",
+        "(u8, &'static [u8])",
+    ] {
+        let s = error_with(&format!("field arg type=\"{ty}\""));
+        assert!(KdlParser::parse_str(&s).is_ok(), "{ty}");
+    }
+}
+
+// Checks the lifetimes that the fields give the category type: the named
+// ones other than 'static, sorted and without repeats, and none that a
+// function pointer or a trait bound declares for itself. It simulates two
+// errors that borrow from the same input.
+#[test]
+fn test_field_lifetimes() {
+    log_init();
+
+    // two errors whose fields name 'b, 'a and 'static, and lifetimes that
+    // a function pointer and a closure bound declare
+    let s = in_category(
+        "spec { category-type #true }",
+        "error A_ERR {
+          field one type=\"(&'b str, &'static str)\"
+          field two type=\"for<'x> fn(&'x u8, &'a u8)\"
+         }
+         error B_ERR {
+          field three type=\"Box<dyn for<'y> Fn(&'y str) + 'b>\"
+         }",
+    );
+    let c = &KdlParser::parse_str(&s).unwrap().modules[0].categories[0];
+    let fields: Vec<&[String]> = c
+        .errors
+        .iter()
+        .flat_map(|e| &e.fields)
+        .map(|f| f.lifetimes.as_slice())
+        .collect();
+    assert_eq!(fields, [&["b"][..], &["a"], &["b"]]);
 }

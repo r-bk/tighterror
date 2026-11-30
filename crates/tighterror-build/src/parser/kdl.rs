@@ -1,7 +1,7 @@
 use crate::{
     errors::{TbError, kind::*},
     parser::{helpers::*, kws::*},
-    spec::{CategorySpec, ErrorSpec, MainSpec, ModuleSpec, ReprType, Spec, WrappedSpec},
+    spec::{CategorySpec, ErrorSpec, FieldSpec, MainSpec, ModuleSpec, ReprType, Spec, WrappedSpec},
 };
 use ::kdl::{KdlDocument, KdlEntry, KdlNode, KdlValue};
 use log::error;
@@ -316,9 +316,65 @@ impl<'a> KdlParser<'a> {
         }
 
         let (spec, children) = self.split_children(n, ERROR)?;
+        if let Some(spec) = spec {
+            for (key, sn, v) in self.settings(spec)? {
+                match key {
+                    DISPLAY => e.display = Some(self.string(key, sn, v)?),
+                    DOC => e.doc = Some(self.string(key, sn, v)?),
+                    DOC_FROM_DISPLAY => e.oes.doc_from_display = Some(self.boolean(key, sn, v)?),
+                    FORMAT => e.format = Some(self.string(key, sn, v)?),
+                    _ => return self.unknown_setting(ERROR, key, sn),
+                }
+            }
+        }
+
+        for c in children {
+            if c.name().value() != FIELD {
+                error!(
+                    "{}: an error holds `spec` and `field` nodes, not `{}`",
+                    self.node_pos(c),
+                    c.name().value()
+                );
+                return BAD_OBJECT_ATTRIBUTE.into();
+            }
+            e.fields.push(self.field(c)?);
+        }
+        self.at(
+            n,
+            check_field_name_uniqueness(e.fields.iter().map(|f| f.name.as_str())),
+        )?;
+        if let Some(ref format) = e.format {
+            self.at(n, check_format(format, &e.fields))?;
+        }
+
+        Ok(e)
+    }
+
+    fn field(&self, n: &KdlNode) -> Result<FieldSpec, TbError> {
+        let (name, props) = self.name_arg(n, FIELD, &[TYPE])?;
+        self.at(n, check_field_name(&name))?;
+        let mut ty = None;
+        for p in props {
+            ty = Some(self.rust_type(TYPE, p)?);
+        }
+        let Some((ty, lifetimes)) = ty else {
+            error!(
+                "{}: field `{name}` needs a `{TYPE}` on its line",
+                self.node_pos(n)
+            );
+            return MISSING_ATTRIBUTE.into();
+        };
+        let mut f = FieldSpec {
+            name,
+            ty,
+            lifetimes,
+            ..Default::default()
+        };
+
+        let (spec, children) = self.split_children(n, FIELD)?;
         if let Some(c) = children.first() {
             error!(
-                "{}: an error holds only a `spec` node, not `{}`",
+                "{}: a field holds only a `spec` node, not `{}`",
                 self.node_pos(c),
                 c.name().value()
             );
@@ -327,15 +383,13 @@ impl<'a> KdlParser<'a> {
         if let Some(spec) = spec {
             for (key, sn, v) in self.settings(spec)? {
                 match key {
-                    DISPLAY => e.display = Some(self.string(key, sn, v)?),
-                    DOC => e.doc = Some(self.string(key, sn, v)?),
-                    DOC_FROM_DISPLAY => e.oes.doc_from_display = Some(self.boolean(key, sn, v)?),
-                    _ => return self.unknown_setting(ERROR, key, sn),
+                    DOC => f.doc = Some(self.string(key, sn, v)?),
+                    _ => return self.unknown_setting(FIELD, key, sn),
                 }
             }
         }
 
-        Ok(e)
+        Ok(f)
     }
 
     fn check_no_type(&self, n: &KdlNode) -> Result<(), TbError> {
@@ -529,6 +583,24 @@ impl<'a> KdlParser<'a> {
             return BAD_NAME.into();
         }
         Ok(s)
+    }
+
+    fn rust_type(&self, key: &str, e: &KdlEntry) -> Result<(String, Vec<String>), TbError> {
+        let s = self.string_entry(key, e)?;
+        let Ok(ty) = syn::parse_str::<syn::Type>(&s) else {
+            error!("{}: `{key}` must be a Rust type: {s}", self.entry_pos(e));
+            return BAD_NAME.into();
+        };
+        match field_type_lifetimes(&ty) {
+            Ok(lifetimes) => Ok((s, lifetimes)),
+            Err(why) => {
+                error!(
+                    "{}: `{key}` can't be the type of a field: {s}: {why}",
+                    self.entry_pos(e)
+                );
+                BAD_VALUE_TYPE.into()
+            }
+        }
     }
 
     fn boolean(&self, key: &str, n: &KdlNode, v: &KdlValue) -> Result<bool, TbError> {

@@ -1,13 +1,13 @@
 use crate::{
     coder::idents,
-    common::casing,
+    common::{casing, format_args},
     errors::{TbError, kind::*},
     parser::kws,
-    spec::ModuleSpec,
+    spec::{FieldSpec, ModuleSpec},
 };
 use convert_case::Case;
 use regex::Regex;
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 
 fn check_ident_chars(ident: &str, desc: &str, case: Case) -> Result<(), TbError> {
     let rgs = match case {
@@ -83,6 +83,172 @@ pub fn check_category_name(name: &str) -> Result<(), TbError> {
     check_name(name, "category name", Case::UpperCamel)
 }
 
+pub fn check_field_name(name: &str) -> Result<(), TbError> {
+    check_ident(name, "field name", Case::Snake)?;
+    if name == "gen" {
+        log::error!("field name is a keyword of Rust 2024: {name}");
+        return BAD_NAME.into();
+    }
+    check_rust_ident(name, "field name")
+}
+
+pub fn field_type_lifetimes(ty: &syn::Type) -> Result<Vec<String>, String> {
+    let unsized_type = match ty {
+        syn::Type::Slice(_) | syn::Type::TraitObject(_) => true,
+        syn::Type::Path(p) => p.qself.is_none() && p.path.is_ident("str"),
+        _ => false,
+    };
+    if unsized_type {
+        return Err("a field needs a sized type".to_owned());
+    }
+    let mut walk = TypeWalk::default();
+    walk.ty(ty)?;
+    Ok(walk.lifetimes.into_iter().collect())
+}
+
+#[derive(Default)]
+struct TypeWalk {
+    lifetimes: BTreeSet<String>,
+    bound: Vec<String>,
+    in_fn: usize,
+}
+
+impl TypeWalk {
+    fn ty(&mut self, ty: &syn::Type) -> Result<(), String> {
+        match ty {
+            syn::Type::Infer(_) => Err("`_` names no type".to_owned()),
+            syn::Type::ImplTrait(_) => Err("`impl` names no type".to_owned()),
+            syn::Type::Reference(r) => {
+                self.lifetime(r.lifetime.as_ref())?;
+                self.ty(&r.elem)
+            }
+            syn::Type::Array(a) => self.ty(&a.elem),
+            syn::Type::Group(g) => self.ty(&g.elem),
+            syn::Type::Paren(p) => self.ty(&p.elem),
+            syn::Type::Ptr(p) => self.ty(&p.elem),
+            syn::Type::Slice(s) => self.ty(&s.elem),
+            syn::Type::Tuple(t) => t.elems.iter().try_for_each(|t| self.ty(t)),
+            syn::Type::Path(p) => {
+                if let Some(q) = &p.qself {
+                    self.ty(&q.ty)?;
+                }
+                self.path(&p.path)
+            }
+            syn::Type::TraitObject(t) => t.bounds.iter().try_for_each(|b| self.bound(b)),
+            syn::Type::FnPtr(f) => {
+                let n = self.bind(f.lifetimes.as_ref());
+                self.in_fn += 1;
+                for arg in &f.inputs {
+                    self.ty(&arg.ty)?;
+                }
+                if let syn::ReturnType::Type(_, t) = &f.output {
+                    self.ty(t.as_ref())?;
+                }
+                self.in_fn -= 1;
+                self.bound.truncate(n);
+                Ok(())
+            }
+            _ => Ok(()),
+        }
+    }
+
+    fn bind(&mut self, lifetimes: Option<&syn::BoundLifetimes>) -> usize {
+        let n = self.bound.len();
+        for p in lifetimes.iter().flat_map(|l| &l.lifetimes) {
+            if let syn::GenericParam::Lifetime(l) = p {
+                self.bound.push(l.lifetime.ident.to_string());
+            }
+        }
+        n
+    }
+
+    fn bound(&mut self, bound: &syn::TypeParamBound) -> Result<(), String> {
+        match bound {
+            syn::TypeParamBound::Trait(t) => {
+                let n = self.bind(t.lifetimes.as_ref());
+                self.path(&t.path)?;
+                self.bound.truncate(n);
+                Ok(())
+            }
+            syn::TypeParamBound::Lifetime(l) => self.lifetime(Some(l)),
+            _ => Ok(()),
+        }
+    }
+
+    fn path(&mut self, path: &syn::Path) -> Result<(), String> {
+        if path.segments.first().is_some_and(|s| s.ident == "Self") {
+            return Err("`Self` names the category type itself".to_owned());
+        }
+        for s in &path.segments {
+            match &s.arguments {
+                syn::PathArguments::AngleBracketed(a) => {
+                    for arg in &a.args {
+                        match arg {
+                            syn::GenericArgument::Lifetime(l) => self.lifetime(Some(l))?,
+                            syn::GenericArgument::Type(t) => self.ty(t)?,
+                            syn::GenericArgument::AssocType(a) => self.ty(&a.ty)?,
+                            _ => {}
+                        }
+                    }
+                }
+                syn::PathArguments::Parenthesized(p) => {
+                    self.in_fn += 1;
+                    for arg in &p.inputs {
+                        self.ty(&arg.ty)?;
+                    }
+                    if let syn::ReturnType::Type(_, t) = &p.output {
+                        self.ty(t.as_ref())?;
+                    }
+                    self.in_fn -= 1;
+                }
+                syn::PathArguments::None => {}
+            }
+        }
+        Ok(())
+    }
+
+    fn lifetime(&mut self, lifetime: Option<&syn::Lifetime>) -> Result<(), String> {
+        let Some(lifetime) = lifetime else {
+            if self.in_fn > 0 {
+                return Ok(());
+            }
+            return Err("a reference names its lifetime, e.g. `&'a str`".to_owned());
+        };
+        let name = lifetime.ident.to_string();
+        if name == "static" || self.bound.contains(&name) || (name == "_" && self.in_fn > 0) {
+            return Ok(());
+        }
+        if name.len() == 1 && name.as_bytes()[0].is_ascii_lowercase() {
+            self.lifetimes.insert(name);
+            return Ok(());
+        }
+        Err(format!(
+            "a lifetime is `'static` or a single lowercase letter, e.g. `'a`, not `'{name}`"
+        ))
+    }
+}
+
+pub fn check_format(format: &str, fields: &[FieldSpec]) -> Result<(), TbError> {
+    if fields.is_empty() {
+        log::error!("`{}` needs a field: {format:?}", kws::FORMAT);
+        return MISSING_ATTRIBUTE.into();
+    }
+    let names = match format_args::named_args(format) {
+        Ok(names) => names,
+        Err(e) => {
+            log::error!("`{}` is not valid: {e}: {format:?}", kws::FORMAT);
+            return BAD_OBJECT_ATTRIBUTE.into();
+        }
+    };
+    for name in names {
+        if !fields.iter().any(|f| f.name == name) {
+            log::error!("`{}` names no field `{name}`: {format:?}", kws::FORMAT);
+            return BAD_NAME.into();
+        }
+    }
+    Ok(())
+}
+
 pub fn check_module_name(name: &str) -> Result<(), TbError> {
     if name.is_empty() {
         log::error!("module name cannot be an empty string");
@@ -133,6 +299,13 @@ where
     I: IntoIterator<Item = &'a str>,
 {
     check_name_uniqueness("error", iter)
+}
+
+pub fn check_field_name_uniqueness<'a, I>(iter: I) -> Result<(), TbError>
+where
+    I: IntoIterator<Item = &'a str>,
+{
+    check_name_uniqueness("field", iter)
 }
 
 pub fn check_category_name_uniqueness<'a, I>(iter: I) -> Result<(), TbError>
@@ -187,6 +360,21 @@ fn check_rust_ident(ident: &str, desc: &str) -> Result<(), TbError> {
 }
 
 fn check_category_types(m: &ModuleSpec) -> Result<(), TbError> {
+    for c in m.categories.iter().filter(|c| !m.cat_has_category_type(c)) {
+        for e in &c.errors {
+            if !e.fields.is_empty() || e.format.is_some() {
+                log::error!(
+                    "error `{}` of category `{}` sets `{}` or `{}`, which need a `{}`",
+                    e.name,
+                    c.name,
+                    kws::FIELD,
+                    kws::FORMAT,
+                    kws::CATEGORY_TYPE
+                );
+                return BAD_OBJECT_ATTRIBUTE.into();
+            }
+        }
+    }
     let names: Vec<String> = m
         .category_type_categories()
         .map(|c| c.category_type_name())
