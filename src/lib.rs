@@ -10,7 +10,9 @@
 //!
 //! 1. Minimal error type size, e.g., `u8` or ZST, while still supporting
 //!    idiomatic error reporting.
-//! 1. Minimal runtime overhead on error path. No dynamic memory allocation.
+//! 1. Minimal runtime overhead on error path. No dynamic memory allocation,
+//!    unless a field of a [category type](#category-types) has a type that
+//!    allocates.
 //! 1. Minimal runtime overhead in matching a whole logical group of errors.
 //! 1. Minimal coding overhead:
 //!    - specify errors in a KDL file and generate all the boilerplate
@@ -24,6 +26,7 @@
 //!     * [Layout](#layout)
 //! 1. [Generated API](#generated-api)
 //!     * [Category Types](#category-types)
+//!         * [Fields](#fields)
 //!     * [Wrapped Errors](#wrapped-errors)
 //! 1. [Motivation](#motivation)
 //!     * [Error as Trait Object](#error-as-trait-object)
@@ -357,6 +360,54 @@
 //!
 //! [category-settings]: https://docs.rs/tighterror-build/latest/tighterror_build/#category-settings
 //!
+//! ### Fields
+//!
+//! The variant of an error can carry fields, e.g. the token that a parser
+//! rejects and its offset, and show them in its display text. The error
+//! lists them as `field` nodes, and its `format` setting is the display
+//! text, which names the fields as the inline arguments of `format!` do
+//! ([fields][fields-reference]):
+//!
+//! ```kdl
+//! module errors {
+//!     category Parser {
+//!         spec { category-type #true }
+//!         error BAD_TOKEN display="Decoded an invalid token." {
+//!             spec { format "invalid token {token:?} at offset {offset}" }
+//!             field token type="&'a str"
+//!             field offset type=usize
+//!         }
+//!         error QUEUE_FULL
+//!     }
+//! }
+//! ```
+//!
+//! ```rust
+//! #[derive(Debug)]
+//! #[non_exhaustive]
+//! pub enum ParserError<'a> {
+//!     BadToken { token: &'a str, offset: usize },
+//!     QueueFull,
+//! }
+//! ```
+//!
+//! A field may borrow, e.g. from the input of the parser. The lifetimes of
+//! the fields become the lifetime parameters of the category type.
+//!
+//! The conversion into `Error` keeps the *error kind* and drops the fields,
+//! so that `Error` stays a small integer. A caller that needs the fields,
+//! or the display text with them, takes them from the category type before
+//! `?` converts it:
+//!
+//! ```rust,ignore
+//! if let Err(e) = validate(input) {
+//!     eprintln!("{e}"); // invalid token "@" at offset 4
+//!     return Err(e.into());
+//! }
+//! ```
+//!
+//! [fields-reference]: https://docs.rs/tighterror-build/latest/tighterror_build/#fields
+//!
 //! ## Wrapped Errors
 //!
 //! A crate can wrap the *tighterror* of a crate it builds on in a category
@@ -526,6 +577,11 @@
 //! e.g., `ConnectionRefused`, like structs, traits and enums. An error kind is
 //! expected to be a constant value, and a constant stands out on the error path
 //! during code review.
+//!
+//! *Error kinds* are constants for this reason. A
+//! [category type](#category-types) is an enum nonetheless, because its
+//! variants carry the [fields](#fields) of the errors, as the variants of a
+//! Rust enum do.
 
 #![no_std]
 #![forbid(missing_docs)]
