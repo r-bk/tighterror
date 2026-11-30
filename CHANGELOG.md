@@ -7,6 +7,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Removed
+
+- remove variant types: the `variant-type` setting, the generated
+  `variant::types` module and the `tighterror::VariantType` trait. A
+  specification that sets `variant-type` fails the generation, and code
+  generated with variant types no longer compiles. A category type of a
+  category with one error takes their place. It derives `Debug` alone,
+  while a variant type was `Clone` and `Copy`.
+
 ## [0.0.24], [b-0.0.24], [c-0.0.24] - 2026-10-31
 
 A backward incompatible release that moves the specification to KDL, and
