@@ -40,6 +40,7 @@ impl<'a> ModuleGenerator<'a> {
         let category_tokens = self.category_tokens();
         let error_kind_tokens = self.error_kind_tokens();
         let error_tokens = self.error_tokens();
+        let category_types = self.category_types_tokens();
         let category_constants = self.category_constants_tokens();
         let error_kind_constants = self.error_kind_constants_tokens();
         let test = self.test_tokens();
@@ -48,6 +49,7 @@ impl<'a> ModuleGenerator<'a> {
             #category_tokens
             #error_kind_tokens
             #error_tokens
+            #category_types
             #private_modules
             #category_constants
             #error_kind_constants
@@ -799,6 +801,135 @@ impl<'a> ModuleGenerator<'a> {
         }
     }
 
+    fn category_types_tokens(&self) -> TokenStream {
+        let mut tokens = TokenStream::default();
+        for c in self.module.category_type_categories() {
+            let ct = self.category_type_tokens(c);
+            tokens = quote! {
+                #tokens
+                #ct
+            };
+        }
+        tokens
+    }
+
+    fn category_type_tokens(&self, c: &CategorySpec) -> TokenStream {
+        let ident = format_ident!("{}", c.category_type_name());
+        let err_name = self.err_name_ident();
+        let err_kind_name = self.err_kind_name_ident();
+        let err_cat_name = self.err_cat_name_ident();
+        let private_mod = private_mod_ident();
+        let categories_mod = categories_mod_ident();
+        let cat_ident = format_ident!("{}", c.ident_name());
+        let doc = doc_tokens(&format!("Error type of the {} category.", c.name));
+        let variants = c.errors.iter().map(|e| {
+            let doc = doc_tokens(self.module.err_kind_const_doc(c, e));
+            let variant = format_ident!("{}", e.variant_name());
+            quote! {
+                #doc
+                #variant
+            }
+        });
+        let kind_arms = c.errors.iter().map(|e| {
+            let variant = format_ident!("{}", e.variant_name());
+            let kind = self.err_kind_const_path(c, e);
+            quote! { Self::#variant => #kind }
+        });
+        let error_trait = if self.module.error_trait() {
+            quote! {
+                impl core::error::Error for #ident {}
+            }
+        } else {
+            TokenStream::default()
+        };
+        quote! {
+            #doc
+            #[derive(Debug)]
+            #[non_exhaustive]
+            #[allow(clippy::enum_variant_names)]
+            pub enum #ident {
+                #(#variants),*
+            }
+
+            impl #ident {
+                #[doc = " Returns the error kind."]
+                #[inline]
+                pub fn kind(&self) -> #err_kind_name {
+                    match self {
+                        #(#kind_arms),*
+                    }
+                }
+
+                #[doc = " Returns the error category."]
+                #[inline]
+                pub fn category(&self) -> #err_cat_name {
+                    #categories_mod::#cat_ident
+                }
+
+                #[doc = " Returns the error kind name."]
+                #[inline]
+                pub fn name(&self) -> &'static str {
+                    self.kind().name()
+                }
+            }
+
+            impl tighterror::Error for #ident {
+                type R = #private_mod::R;
+                type Category = #err_cat_name;
+                type Kind = #err_kind_name;
+
+                #[inline]
+                fn kind(&self) -> #err_kind_name {
+                    self.kind()
+                }
+            }
+
+            impl core::fmt::Display for #ident {
+                #[inline]
+                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                    f.pad(self.kind().display())
+                }
+            }
+
+            impl core::convert::From<#ident> for #err_kind_name {
+                #[inline]
+                fn from(e: #ident) -> Self {
+                    e.kind()
+                }
+            }
+
+            impl core::convert::From<#ident> for #err_name {
+                #[inline]
+                fn from(e: #ident) -> Self {
+                    Self(e.kind())
+                }
+            }
+
+            impl<T> core::convert::From<#ident> for core::result::Result<T, #ident> {
+                #[inline]
+                fn from(e: #ident) -> Self {
+                    Err(e)
+                }
+            }
+
+            impl<T> core::convert::From<#ident> for core::result::Result<T, #err_name> {
+                #[inline]
+                fn from(e: #ident) -> Self {
+                    Err(e.into())
+                }
+            }
+
+            #error_trait
+        }
+    }
+
+    fn err_kind_const_path(&self, c: &CategorySpec, e: &ErrorSpec) -> TokenStream {
+        let kinds_mod = error_kinds_mod_ident();
+        let add_cat_mod = !self.module.flat_kinds();
+        let err_const = self.err_const_tokens(c, e, add_cat_mod);
+        quote! { #kinds_mod::#err_const }
+    }
+
     fn error_kind_constants_tokens(&self) -> TokenStream {
         let err_kinds_mod = error_kinds_mod_ident();
         let err_kind_name = self.err_kind_name_ident();
@@ -916,6 +1047,8 @@ impl<'a> ModuleGenerator<'a> {
         let ut_err_kind_category = self.ut_err_kind_category();
         let ut_err_kind_from_value = self.ut_err_kind_from_value();
         let ut_err_display = self.ut_err_display();
+        let ut_category_types = self.ut_category_types();
+        let ut_category_types_display = self.ut_category_types_display();
 
         quote! {
             #ut_category_name
@@ -929,6 +1062,8 @@ impl<'a> ModuleGenerator<'a> {
             #ut_err_kind_category
             #ut_err_kind_from_value
             #ut_err_display
+            #ut_category_types
+            #ut_category_types_display
         }
     }
 
@@ -1182,6 +1317,65 @@ impl<'a> ModuleGenerator<'a> {
             #[test]
             fn test_err_display() {
                 #use_kinds
+                #(#iter)*
+            }
+        }
+    }
+
+    fn ut_category_types(&self) -> TokenStream {
+        if self.module.category_type_categories().next().is_none() {
+            return TokenStream::default();
+        }
+        let err_name = self.err_name_ident();
+        let err_kind_name = self.err_kind_name_ident();
+        let categories_mod = categories_mod_ident();
+        let iter = self.module.category_type_categories().map(|c| {
+            let ident = format_ident!("{}", c.category_type_name());
+            let cat_ident = format_ident!("{}", c.ident_name());
+            let err_iter = c.errors.iter().map(|e| {
+                let variant = format_ident!("{}", e.variant_name());
+                let kind = self.err_kind_const_path(c, e);
+                let name = e.name.as_str();
+                quote! {
+                    assert_eq!(#ident::#variant.kind(), #kind);
+                    assert_eq!(#ident::#variant.category(), #categories_mod::#cat_ident);
+                    assert_eq!(#ident::#variant.name(), #name);
+                    assert_eq!(#err_kind_name::from(#ident::#variant), #kind);
+                    assert_eq!(#err_name::from(#ident::#variant).kind(), #kind);
+                }
+            });
+            quote! {
+                #(#err_iter)*
+            }
+        });
+        quote! {
+            #[test]
+            fn test_category_types() {
+                #(#iter)*
+            }
+        }
+    }
+
+    fn ut_category_types_display(&self) -> TokenStream {
+        if self.spec.main.no_std() || self.module.category_type_categories().next().is_none() {
+            return TokenStream::default();
+        }
+        let iter = self.module.category_type_categories().map(|c| {
+            let ident = format_ident!("{}", c.category_type_name());
+            let err_iter = c.errors.iter().map(|e| {
+                let variant = format_ident!("{}", e.variant_name());
+                let display = e.display.as_deref().unwrap_or(e.name.as_str());
+                quote! {
+                    assert_eq!(format!("{}", #ident::#variant), #display);
+                }
+            });
+            quote! {
+                #(#err_iter)*
+            }
+        });
+        quote! {
+            #[test]
+            fn test_category_types_display() {
                 #(#iter)*
             }
         }

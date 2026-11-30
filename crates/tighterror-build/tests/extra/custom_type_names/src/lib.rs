@@ -36,4 +36,20 @@ mod tests {
         }
         foo(errors::category::GENERAL, "GENERAL");
     }
+
+    // Checks that a category type converts into the error and kind types
+    // of their custom names. It simulates a module that renames them and
+    // turns off the conversions into Result and the error trait.
+    #[test]
+    fn test_category_type() {
+        // the kind and the error keep the kind of the variant
+        let e = errors::GeneralError::BadInput;
+        assert_eq!(errors::IcErrorKind::from(e), errors::kind::BAD_INPUT);
+        let e = errors::IcError::from(errors::GeneralError::BadInput);
+        assert_eq!(e.kind(), errors::kind::BAD_INPUT);
+
+        // the conversions into Result of the category type remain
+        let r: Result<(), errors::IcError> = errors::GeneralError::LongDescription.into();
+        assert_eq!(r.unwrap_err().kind(), errors::kind::LONG_DESCRIPTION);
+    }
 }

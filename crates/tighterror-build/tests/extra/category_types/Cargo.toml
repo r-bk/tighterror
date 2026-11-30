@@ -1,0 +1,11 @@
+[package]
+name = "test_category_types"
+edition = "2024"
+version = "0.0.0"
+
+[dependencies]
+test_wrap_text = { path = "../wrap_text" }
+tighterror = { path = "../../../../.." }
+
+[build-dependencies]
+tighterror-build = { path = "../../.." }

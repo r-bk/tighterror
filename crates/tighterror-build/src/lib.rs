@@ -120,6 +120,10 @@
 //! Error names are unique in their module, or in their category when the
 //! module sets `flat-kinds #false`.
 //!
+//! In a category with a [category type](#category-types), an error is also
+//! a variant in UpperCamelCase, e.g. `BadToken`. The variant names are
+//! unique in the category, and are not Rust keywords.
+//!
 //! ## Root Settings
 //!
 //! | Setting  | Type   | Default  | Description                            |
@@ -153,6 +157,7 @@
 //! | `flat-kinds`           | bool   | `#true`         | Put all error kinds of the module in one namespace. |
 //! | `repr`                 | string | see below       | Underlying type of the [Kind] struct.               |
 //! | `doc-from-display`     | bool   | `#false`        | Default for the errors of the module.               |
+//! | `category-type`        | bool   | `#false`        | Default for the categories of the module.           |
 //!
 //! A [build script](#build-script) leaves the module `doc` out, because
 //! `include!` doesn't accept it. The documentation of the module goes on the
@@ -175,18 +180,47 @@
 //!
 //! ## Category Settings
 //!
-//! | Setting            | Type   | Default  | Description                             |
-//! |--------------------|--------|----------|-----------------------------------------|
-//! | `doc`              | string | none     | Doc comment of the category constant.   |
-//! | `doc-from-display` | bool   | `#false` | Default for the errors of the category. |
-//! | `wrap-error-type`  | string | none     | Path of the wrapped [Error] struct.     |
-//! | `wrap-kind-type`   | string | none     | Path of the wrapped [Kind] struct.      |
+//! | Setting            | Type         | Default  | Description                             |
+//! |--------------------|--------------|----------|-----------------------------------------|
+//! | `doc`              | string       | none     | Doc comment of the category constant.   |
+//! | `doc-from-display` | bool         | `#false` | Default for the errors of the category. |
+//! | `category-type`    | bool or name | `#false` | Generate a category type, see below.    |
+//! | `wrap-error-type`  | string       | none     | Path of the wrapped [Error] struct.     |
+//! | `wrap-kind-type`   | string       | none     | Path of the wrapped [Kind] struct.      |
 //!
 //! A category that sets `wrap-error-type` and `wrap-kind-type`
 //! [wraps][wrapped-errors] the errors of another crate. It sets both, holds
-//! no errors, doesn't set `doc-from-display`, and is not the only category
-//! of its module. The paths resolve in the module that holds the generated
-//! code, e.g. `text::errors::Error` for a dependency `text`.
+//! no errors, sets neither `doc-from-display` nor `category-type`, and is
+//! not the only category of its module. The paths resolve in the module
+//! that holds the generated code, e.g. `text::errors::Error` for a
+//! dependency `text`.
+//!
+//! ### Category Types
+//!
+//! `category-type` generates a [category type][category-types] for the
+//! category: an enum with a variant per error. With `#true` the enum takes
+//! the name of the category followed by `Error`, e.g. `ParserError` for
+//! `Parser`. A name in UpperCamelCase instead, e.g. `category-type
+//! TokenError`, names it `TokenError`:
+//!
+//! ```kdl
+//! module errors {
+//!     category Parser {
+//!         spec { category-type #true }
+//!         error BAD_TOKEN display="Decoded an invalid token."
+//!         error QUEUE_FULL
+//!     }
+//! }
+//! ```
+//!
+//! The setting of a category wins over the module's, which applies to
+//! every category that doesn't wrap the errors of another crate. The name
+//! differs from the names of the module's [Error], [Kind] and [Category]
+//! structs, and from those of its other category types.
+//!
+//! The `error-trait` module setting applies to the category types too.
+//! `result-from-err` and `result-from-err-kind` don't: a category type
+//! always converts into `Result<T, ParserError>` and `Result<T, Error>`.
 //!
 //! ## Error Settings
 //!
@@ -201,6 +235,7 @@
 //!
 //! [Error]: tighterror::Error
 //! [wrapped-errors]: tighterror#wrapped-errors
+//! [category-types]: tighterror#category-types
 //! [separate-files]: CodegenOptions::separate_files
 //! [Kind]: tighterror::Kind
 //! [Category]: tighterror::Category

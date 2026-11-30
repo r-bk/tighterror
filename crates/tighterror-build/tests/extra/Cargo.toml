@@ -1,5 +1,6 @@
 [workspace]
 members = [
+    "category_types",
     "custom_repr",
     "custom_type_names",
     "edition_2024",

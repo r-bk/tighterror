@@ -1,0 +1,58 @@
+module errors {
+    spec {
+        doc-from-display #true
+        category-type #true
+    }
+    category Args {
+        spec { doc "Command line errors category." }
+        error NO_SUCH_OPTION display="The command line has an unknown option."
+        error CONFLICTING_OPTIONS display="The options don't go together."
+        error NO_VALUE {
+            spec { doc "An option lacks its value." }
+        }
+    }
+    category Io {
+        spec {
+            doc "I/O errors category."
+            category-type FileError
+        }
+        error NO_SUCH_FILE display="The file doesn't exist."
+        error KIND display="The kind of the file isn't supported."
+    }
+    category General {
+        spec {
+            doc "General errors category."
+            category-type #false
+        }
+        error TIMEOUT display="Operation timed out."
+    }
+    category Text {
+        spec {
+            doc "Errors of the text crate."
+            wrap-error-type test_wrap_text::errors::Error
+            wrap-kind-type test_wrap_text::errors::ErrorKind
+        }
+    }
+}
+
+module nested_errors {
+    spec {
+        doc-from-display #true
+        flat-kinds #false
+        error-trait #false
+    }
+    category Parser {
+        spec {
+            doc "Parser errors category."
+            category-type #true
+        }
+        error BAD_FILE display="Configuration file is malformed."
+    }
+    category Processor {
+        spec {
+            doc "Processor errors category."
+            category-type #true
+        }
+        error BAD_FILE display="Processor file is malformed or missing."
+    }
+}
