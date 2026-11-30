@@ -17,7 +17,7 @@ pub mod nested_errors {
 mod tests {
     use crate::{
         errors::{ArgsError, Error, ErrorKind, FileError, category, kind},
-        nested_errors::{self, ParserError, ProcessorError},
+        nested_errors::{self, NetError, ParserError, ProcessorError},
     };
 
     // Checks that a variant of a category type tells the kind, the category,
@@ -27,11 +27,11 @@ mod tests {
     #[test]
     fn test_variant_tells_its_error() {
         // a variant of the module default type
-        let e = ArgsError::NoSuchOption;
-        assert_eq!(e.kind(), kind::NO_SUCH_OPTION);
+        let e = ArgsError::ConflictingOptions;
+        assert_eq!(e.kind(), kind::CONFLICTING_OPTIONS);
         assert_eq!(e.category(), category::ARGS);
-        assert_eq!(e.name(), "NO_SUCH_OPTION");
-        assert_eq!(e.to_string(), "The command line has an unknown option.");
+        assert_eq!(e.name(), "CONFLICTING_OPTIONS");
+        assert_eq!(e.to_string(), "The options don't go together.");
 
         // an error without a display text shows its name
         assert_eq!(ArgsError::NoValue.to_string(), "NO_VALUE");
@@ -71,7 +71,7 @@ mod tests {
         fn parse(arg: &str) -> Result<&str, ArgsError> {
             match arg {
                 "" => Err(ArgsError::NoValue),
-                a if a.starts_with('-') => Err(ArgsError::NoSuchOption),
+                a if a.starts_with('-') => Err(ArgsError::NoSuchOption { arg: a.into() }),
                 a => Ok(a),
             }
         }
@@ -108,17 +108,105 @@ mod tests {
     }
 
     // Checks that a match on a category type needs no `_` arm in the crate
-    // that defines it. It simulates a caller that reports each error of a
-    // category in its own way.
+    // that defines it, and gives the fields of a variant. It simulates a
+    // caller that reports each error of a category in its own way.
     #[test]
     fn test_exhaustive_match() {
         // name every variant, and no `_` arm
         let short = |e: ArgsError| match e {
-            ArgsError::NoSuchOption => "option",
-            ArgsError::ConflictingOptions => "conflict",
-            ArgsError::NoValue => "value",
+            ArgsError::NoSuchOption { arg } => arg.len(),
+            ArgsError::ConflictingOptions | ArgsError::NoValue => 0,
+            ArgsError::BadNumber { index, .. } => index,
+            ArgsError::TooMany { count } => count,
         };
-        assert_eq!(short(ArgsError::NoValue), "value");
+        assert_eq!(short(ArgsError::NoValue), 0);
+        assert_eq!(short(ArgsError::NoSuchOption { arg: "-x".into() }), 2);
+        assert_eq!(short(ArgsError::TooMany { count: 3 }), 3);
+    }
+
+    // Checks the display text of variants with fields: a format shows the
+    // fields it names, and a variant without a format shows the display
+    // text of its error. It simulates a field named like the formatter of
+    // Display, which the format must not mistake for it.
+    #[test]
+    fn test_format() {
+        // a format with a field of a std type
+        let e = ArgsError::NoSuchOption {
+            arg: "--tabs".into(),
+        };
+        assert_eq!(e.to_string(), "no such option: \"--tabs\"");
+        assert_eq!(e.kind(), kind::NO_SUCH_OPTION);
+
+        // a format that names two of three fields, one of them `f`
+        let e = ArgsError::BadNumber {
+            option: "--width",
+            f: "wide".into(),
+            index: 2,
+        };
+        assert_eq!(e.to_string(), "--width takes a number, not \"wide\"");
+
+        // fields without a format
+        let e = ArgsError::TooMany { count: 3 };
+        assert_eq!(e.to_string(), "The command line has too many arguments.");
+    }
+
+    // Checks that a variant with fields tells the kind, the category and the
+    // name of its error, which the generated unit tests leave out. It
+    // simulates variants with and without a format.
+    #[test]
+    fn test_variant_with_fields_tells_its_error() {
+        // a variant with a format
+        let e = ArgsError::BadNumber {
+            option: "--width",
+            f: "wide".into(),
+            index: 2,
+        };
+        assert_eq!(e.kind(), kind::BAD_NUMBER);
+        assert_eq!(e.category(), category::ARGS);
+        assert_eq!(e.name(), "BAD_NUMBER");
+
+        // a variant without a format
+        let e = ArgsError::TooMany { count: 3 };
+        assert_eq!(e.kind(), kind::TOO_MANY);
+        assert_eq!(e.category(), category::ARGS);
+        assert_eq!(e.name(), "TOO_MANY");
+    }
+
+    // Checks a category type whose variants all have a format, a format
+    // that takes a width from a field, and fields that borrow with the
+    // lifetimes of the category type. It simulates network errors that name
+    // a host from the input of the caller.
+    #[test]
+    fn test_every_variant_formatted() {
+        // every variant shows its format, and borrows its host
+        let input = String::from("a.b");
+        let e = NetError::Refused {
+            peer: &input,
+            port: 80,
+        };
+        assert_eq!(e.to_string(), "a.b refused the connection to port 80");
+        assert_eq!(e.kind(), nested_errors::kind::net::REFUSED);
+
+        // the width comes from a field
+        let e = NetError::SlowHost {
+            host: &input,
+            width: 5,
+        };
+        assert_eq!(e.to_string(), "[  a.b] answers too slowly");
+        assert_eq!(e.kind(), nested_errors::kind::net::SLOW_HOST);
+    }
+
+    // Checks that the conversion into the module's Error keeps the kind and
+    // drops the fields. It simulates a caller that passes the error on.
+    #[test]
+    fn test_into_error_drops_fields() {
+        // the Error shows the display text of the kind, not the format
+        let e: Error = ArgsError::NoSuchOption {
+            arg: "--tabs".into(),
+        }
+        .into();
+        assert_eq!(e.kind(), kind::NO_SUCH_OPTION);
+        assert_eq!(e.to_string(), "The command line has an unknown option.");
     }
 
     // Checks that a category type implements the error trait of core when
@@ -126,8 +214,10 @@ mod tests {
     #[test]
     fn test_error_trait() {
         // box the error as a trait object
-        let e: Box<dyn core::error::Error> = Box::new(ArgsError::NoSuchOption);
-        assert_eq!(e.to_string(), "The command line has an unknown option.");
+        let e: Box<dyn core::error::Error> = Box::new(ArgsError::NoSuchOption {
+            arg: "--tabs".into(),
+        });
+        assert_eq!(e.to_string(), "no such option: \"--tabs\"");
     }
 
     // Checks the category types of a module that puts the kinds of each

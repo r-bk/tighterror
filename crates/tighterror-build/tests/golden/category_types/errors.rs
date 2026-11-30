@@ -377,13 +377,37 @@ impl core::convert::From<test_wrap_text::errors::Error> for Error {
 pub enum ArgsError {
 
     /// The command line has an unknown option.
-    NoSuchOption,
+    NoSuchOption {
+
+        /// The unknown option.
+        arg: std::ffi::OsString,
+    },
 
     /// The options don't go together.
     ConflictingOptions,
 
     /// An option lacks its value.
     NoValue,
+
+    /// An option takes a number.
+    BadNumber {
+
+        /// The option.
+        option: &'static str,
+
+        /// The value of the option.
+        f: String,
+
+        /// The position of the value.
+        index: usize,
+    },
+
+    /// The command line has too many arguments.
+    TooMany {
+
+        /// The number of arguments.
+        count: usize,
+    },
 }
 
 
@@ -392,9 +416,11 @@ impl ArgsError {
     #[inline]
     pub fn kind(&self) -> ErrorKind {
         match self {
-            Self::NoSuchOption => kind::NO_SUCH_OPTION,
+            Self::NoSuchOption { .. } => kind::NO_SUCH_OPTION,
             Self::ConflictingOptions => kind::CONFLICTING_OPTIONS,
             Self::NoValue => kind::NO_VALUE,
+            Self::BadNumber { .. } => kind::BAD_NUMBER,
+            Self::TooMany { .. } => kind::TOO_MANY,
         }
 
     }
@@ -431,8 +457,16 @@ impl tighterror::Error for ArgsError {
 
 impl core::fmt::Display for ArgsError {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        f.pad(self.kind().display())
+    fn fmt(&self, f_: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::NoSuchOption { arg } => core::write!(f_, "no such option: {arg:?}"),
+            Self::BadNumber { option, f, .. } => {
+                core::write!(f_, "{option} takes a number, not {f:?}")
+            }
+
+            _ => f_.pad(self.kind().display()),
+        }
+
     }
 
 }
@@ -591,7 +625,17 @@ mod _n {
         pub(crate) const NO_SUCH_OPTION: &str = "NO_SUCH_OPTION";
         pub(crate) const CONFLICTING_OPTIONS: &str = "CONFLICTING_OPTIONS";
         pub(crate) const NO_VALUE: &str = "NO_VALUE";
-        pub static A: [&str; 4] = ["", NO_SUCH_OPTION, CONFLICTING_OPTIONS, NO_VALUE];
+        pub(crate) const BAD_NUMBER: &str = "BAD_NUMBER";
+        pub(crate) const TOO_MANY: &str = "TOO_MANY";
+        pub static A: [&str; 6] = [
+            "",
+            NO_SUCH_OPTION,
+            CONFLICTING_OPTIONS,
+            NO_VALUE,
+            BAD_NUMBER,
+            TOO_MANY,
+        ];
+
     }
 
     pub(crate) mod io {
@@ -614,7 +658,17 @@ mod _d {
         pub(crate) const NO_SUCH_OPTION: &str = "The command line has an unknown option.";
         pub(crate) const CONFLICTING_OPTIONS: &str = "The options don't go together.";
         const NO_VALUE: &str = _n::args::NO_VALUE;
-        pub static A: [&str; 4] = ["", NO_SUCH_OPTION, CONFLICTING_OPTIONS, NO_VALUE];
+        pub(crate) const BAD_NUMBER: &str = "An option takes a number.";
+        pub(crate) const TOO_MANY: &str = "The command line has too many arguments.";
+        pub static A: [&str; 6] = [
+            "",
+            NO_SUCH_OPTION,
+            CONFLICTING_OPTIONS,
+            NO_VALUE,
+            BAD_NUMBER,
+            TOO_MANY,
+        ];
+
     }
 
     pub(crate) mod io {
@@ -633,12 +687,12 @@ mod _d {
 
 mod _p {
     pub const CAT_BITS: usize = 2;
-    pub const VAR_BITS: usize = var_bits(2, &super::ErrorKind::WRAPPED_BITS);
+    pub const VAR_BITS: usize = var_bits(3, &super::ErrorKind::WRAPPED_BITS);
     pub const KIND_BITS: usize = CAT_BITS + VAR_BITS;
     pub type R = <tighterror::Bits<KIND_BITS> as tighterror::Repr>::R;
     pub const CAT_MAX: R = 3;
     pub const VAR_MASK: R = R::MAX >> (R::BITS as usize - VAR_BITS);
-    pub static VAR_MAXES: [R; 4] = [3, 2, 1, 0];
+    pub static VAR_MAXES: [R; 4] = [5, 2, 1, 0];
     pub const CAT_MASK: R = (R::MAX >> (R::BITS as usize - CAT_BITS)) << VAR_BITS;
     const _: () = assert!(KIND_BITS <= R::BITS as usize);
     const _: () = assert!(CAT_BITS <= usize::BITS as usize);
@@ -701,6 +755,12 @@ pub mod kind {
 
     /// An option lacks its value.
     pub const NO_VALUE: EK = EK::new(c::ARGS, 3);
+
+    /// An option takes a number.
+    pub const BAD_NUMBER: EK = EK::new(c::ARGS, 4);
+
+    /// The command line has too many arguments.
+    pub const TOO_MANY: EK = EK::new(c::ARGS, 5);
 
     /// The file doesn't exist.
     pub const NO_SUCH_FILE: EK = EK::new(c::IO, 1);
@@ -771,6 +831,10 @@ mod test {
         assert_eq!(tighterror::Kind::name(& CONFLICTING_OPTIONS), "CONFLICTING_OPTIONS");
         assert_eq!(NO_VALUE.name(), "NO_VALUE");
         assert_eq!(tighterror::Kind::name(& NO_VALUE), "NO_VALUE");
+        assert_eq!(BAD_NUMBER.name(), "BAD_NUMBER");
+        assert_eq!(tighterror::Kind::name(& BAD_NUMBER), "BAD_NUMBER");
+        assert_eq!(TOO_MANY.name(), "TOO_MANY");
+        assert_eq!(tighterror::Kind::name(& TOO_MANY), "TOO_MANY");
         assert_eq!(NO_SUCH_FILE.name(), "NO_SUCH_FILE");
         assert_eq!(tighterror::Kind::name(& NO_SUCH_FILE), "NO_SUCH_FILE");
         assert_eq!(KIND.name(), "KIND");
@@ -786,6 +850,8 @@ mod test {
         assert_eq!(format!("{}", NO_SUCH_OPTION), "NO_SUCH_OPTION");
         assert_eq!(format!("{}", CONFLICTING_OPTIONS), "CONFLICTING_OPTIONS");
         assert_eq!(format!("{}", NO_VALUE), "NO_VALUE");
+        assert_eq!(format!("{}", BAD_NUMBER), "BAD_NUMBER");
+        assert_eq!(format!("{}", TOO_MANY), "TOO_MANY");
         assert_eq!(format!("{}", NO_SUCH_FILE), "NO_SUCH_FILE");
         assert_eq!(format!("{}", KIND), "KIND");
         assert_eq!(format!("{}", TIMEOUT), "TIMEOUT");
@@ -796,17 +862,19 @@ mod test {
     fn test_err_kind_uniqueness() {
         use kind::*;
         use std::collections::HashSet;
-        let errs: [ErrorKind; 6] = [
+        let errs: [ErrorKind; 8] = [
             NO_SUCH_OPTION,
             CONFLICTING_OPTIONS,
             NO_VALUE,
+            BAD_NUMBER,
+            TOO_MANY,
             NO_SUCH_FILE,
             KIND,
             TIMEOUT,
         ];
 
         let set = HashSet::<ErrorKind>::from_iter(errs);
-        assert_eq!(set.len(), 6);
+        assert_eq!(set.len(), 8);
     }
 
 
@@ -814,17 +882,19 @@ mod test {
     fn test_err_kind_value_uniqueness() {
         use kind::*;
         use std::collections::HashSet;
-        let errs: [ErrorKind; 6] = [
+        let errs: [ErrorKind; 8] = [
             NO_SUCH_OPTION,
             CONFLICTING_OPTIONS,
             NO_VALUE,
+            BAD_NUMBER,
+            TOO_MANY,
             NO_SUCH_FILE,
             KIND,
             TIMEOUT,
         ];
 
         let set = HashSet::<_p::R>::from_iter(errs.iter().map(|ec| ec.value()));
-        assert_eq!(set.len(), 6);
+        assert_eq!(set.len(), 8);
     }
 
 
@@ -834,6 +904,8 @@ mod test {
         assert_eq!(NO_SUCH_OPTION.category(), category::ARGS);
         assert_eq!(CONFLICTING_OPTIONS.category(), category::ARGS);
         assert_eq!(NO_VALUE.category(), category::ARGS);
+        assert_eq!(BAD_NUMBER.category(), category::ARGS);
+        assert_eq!(TOO_MANY.category(), category::ARGS);
         assert_eq!(NO_SUCH_FILE.category(), category::IO);
         assert_eq!(KIND.category(), category::IO);
         assert_eq!(TIMEOUT.category(), category::GENERAL);
@@ -851,6 +923,8 @@ mod test {
             CONFLICTING_OPTIONS
         );
         assert_eq!(ErrorKind::from_value(NO_VALUE.value()).unwrap(), NO_VALUE);
+        assert_eq!(ErrorKind::from_value(BAD_NUMBER.value()).unwrap(), BAD_NUMBER);
+        assert_eq!(ErrorKind::from_value(TOO_MANY.value()).unwrap(), TOO_MANY);
         assert_eq!(ErrorKind::from_value(NO_SUCH_FILE.value()).unwrap(), NO_SUCH_FILE);
         assert_eq!(ErrorKind::from_value(KIND.value()).unwrap(), KIND);
         assert_eq!(ErrorKind::from_value(TIMEOUT.value()).unwrap(), TIMEOUT);
@@ -869,6 +943,11 @@ mod test {
             "The options don't go together."
         );
         assert_eq!(format!("{}", Error::from(NO_VALUE)), "NO_VALUE");
+        assert_eq!(format!("{}", Error::from(BAD_NUMBER)), "An option takes a number.");
+        assert_eq!(
+            format!("{}", Error::from(TOO_MANY)),
+            "The command line has too many arguments."
+        );
         assert_eq!(format!("{}", Error::from(NO_SUCH_FILE)), "The file doesn't exist.");
         assert_eq!(
             format!("{}", Error::from(KIND)), "The kind of the file isn't supported."
@@ -879,11 +958,6 @@ mod test {
 
     #[test]
     fn test_category_types() {
-        assert_eq!(ArgsError::NoSuchOption.kind(), kind::NO_SUCH_OPTION);
-        assert_eq!(ArgsError::NoSuchOption.category(), category::ARGS);
-        assert_eq!(ArgsError::NoSuchOption.name(), "NO_SUCH_OPTION");
-        assert_eq!(ErrorKind::from(ArgsError::NoSuchOption), kind::NO_SUCH_OPTION);
-        assert_eq!(Error::from(ArgsError::NoSuchOption).kind(), kind::NO_SUCH_OPTION);
         assert_eq!(ArgsError::ConflictingOptions.kind(), kind::CONFLICTING_OPTIONS);
         assert_eq!(ArgsError::ConflictingOptions.category(), category::ARGS);
         assert_eq!(ArgsError::ConflictingOptions.name(), "CONFLICTING_OPTIONS");
@@ -913,10 +987,6 @@ mod test {
 
     #[test]
     fn test_category_types_display() {
-        assert_eq!(
-            format!("{}", ArgsError::NoSuchOption),
-            "The command line has an unknown option."
-        );
         assert_eq!(
             format!("{}", ArgsError::ConflictingOptions),
             "The options don't go together."

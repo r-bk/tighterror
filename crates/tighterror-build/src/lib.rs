@@ -67,8 +67,9 @@
 //!
 //! A specification holds one or more `module` nodes. A module holds one or
 //! more `category` nodes, and a category holds one or more `error` nodes,
-//! unless it [wraps][wrapped-errors] the errors of another crate. Each of
-//! them takes its name as its single argument.
+//! unless it [wraps][wrapped-errors] the errors of another crate. An error
+//! of a category with a [category type](#category-types) may hold `field`
+//! nodes. Each of them takes its name as its single argument.
 //!
 //! ```kdl
 //! spec {
@@ -106,11 +107,12 @@
 //!
 //! ## Names
 //!
-//! | Node       | Case             | Becomes                             |
-//! |------------|------------------|-------------------------------------|
-//! | `module`   | lower_snake_case | a module, see below                 |
-//! | `category` | UpperCamelCase   | a constant, e.g. `category::PARSER` |
-//! | `error`    | UPPER_SNAKE_CASE | a constant, e.g. `kind::BAD_TOKEN`  |
+//! | Node       | Case             | Becomes                                  |
+//! |------------|------------------|------------------------------------------|
+//! | `module`   | lower_snake_case | a module, see below                      |
+//! | `category` | UpperCamelCase   | a constant, e.g. `category::PARSER`      |
+//! | `error`    | UPPER_SNAKE_CASE | a constant, e.g. `kind::BAD_TOKEN`       |
+//! | `field`    | lower_snake_case | a field of a category type, e.g. `token` |
 //!
 //! When the output holds several modules, each one is a module block, e.g.
 //! `pub mod errors { ... }`. In [*separate files* mode][separate-files]
@@ -122,7 +124,8 @@
 //!
 //! In a category with a [category type](#category-types), an error is also
 //! a variant in UpperCamelCase, e.g. `BadToken`. The variant names are
-//! unique in the category, and are not Rust keywords.
+//! unique in the category, and are not Rust keywords. Field names are
+//! unique in their error, and are not Rust keywords either.
 //!
 //! ## Root Settings
 //!
@@ -222,6 +225,55 @@
 //! `result-from-err` and `result-from-err-kind` don't: a category type
 //! always converts into `Result<T, ParserError>` and `Result<T, Error>`.
 //!
+//! ### Fields
+//!
+//! An error of a category with a category type holds its fields as `field`
+//! nodes after its `spec` node, and its variant carries them. The `format`
+//! [error setting](#error-settings) is then the `Display` text of the
+//! variant, with the fields:
+//!
+//! ```kdl
+//! category Parser {
+//!     spec { category-type #true }
+//!     error BAD_TOKEN display="Decoded an invalid token." {
+//!         spec { format "invalid token {token:?} at offset {offset}" }
+//!         field token type="&'a str" {
+//!             spec { doc "The invalid token." }
+//!         }
+//!         field offset type=usize {
+//!             spec { doc "The offset of the token in the input." }
+//!         }
+//!     }
+//! }
+//! ```
+//!
+//! | Setting | Type   | Default  | Description                                 |
+//! |---------|--------|----------|---------------------------------------------|
+//! | `type`  | string | required | Rust type of the field, on the node's line. |
+//! | `doc`   | string | none     | Doc comment of the field, in its `spec`.    |
+//!
+//! The type of a field resolves in the module that holds the generated
+//! code. It implements `Debug`, which the category type derives, and has a
+//! size known at compile time, so `str` or `[u8]` alone are rejected.
+//!
+//! A lifetime in the type of a field is `'static` or a single lowercase
+//! letter, e.g. `&'a str`, and a reference names it, so `&str` is rejected.
+//! The letters become the lifetime parameters of the category type, in
+//! alphabetical order, e.g. `ParserError<'a>`. A function pointer or a
+//! closure may leave out the lifetimes of its own arguments, as in
+//! `fn(&str) -> bool`.
+//!
+//! `format` names the fields as the inline arguments of `format!` do, e.g.
+//! `{offset}` or `{token:?}`, and takes `{{` and `}}` for braces. A placeholder
+//! that names no field, a positional one such as `{}`, and a `format`
+//! without fields are rejected. A variant without a `format` shows the
+//! `display` of its error, and so does the [Error] that it converts into,
+//! which keeps the error kind alone.
+//!
+//! A variant with a `format` writes its text as it is, without the width
+//! and the fill that the caller asks for, e.g. `{:>20}`. A variant without
+//! one pads its `display` as the error kinds do.
+//!
 //! ## Error Settings
 //!
 //! | Setting            | Type   | Default  | Description                                         |
@@ -229,6 +281,7 @@
 //! | `display`          | string | the name | The `Display` text of the error kind.               |
 //! | `doc`              | string | none     | Doc comment of the error kind constant.             |
 //! | `doc-from-display` | bool   | `#false` | Use a set `display` as the doc when `doc` is unset. |
+//! | `format`           | string | none     | The `Display` text of a variant with [fields].      |
 //!
 //! `doc-from-display` set on an error wins over its category, and a
 //! category's wins over its module.
@@ -236,6 +289,7 @@
 //! [Error]: tighterror::Error
 //! [wrapped-errors]: tighterror#wrapped-errors
 //! [category-types]: tighterror#category-types
+//! [fields]: #fields
 //! [separate-files]: CodegenOptions::separate_files
 //! [Kind]: tighterror::Kind
 //! [Category]: tighterror::Category

@@ -286,7 +286,7 @@ impl core::error::Error for Error {}
 pub enum GeneralError {
     BadFile,
     BadArg,
-    IoError,
+    IoError { code: i32 },
 }
 
 
@@ -297,7 +297,7 @@ impl GeneralError {
         match self {
             Self::BadFile => kind::BAD_FILE,
             Self::BadArg => kind::BAD_ARG,
-            Self::IoError => kind::IO_ERROR,
+            Self::IoError { .. } => kind::IO_ERROR,
         }
 
     }
@@ -334,8 +334,12 @@ impl tighterror::Error for GeneralError {
 
 impl core::fmt::Display for GeneralError {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        f.pad(self.kind().display())
+    fn fmt(&self, f_: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::IoError { code } => core::write!(f_, "I/O error {code}"),
+            _ => f_.pad(self.kind().display()),
+        }
+
     }
 
 }
@@ -512,11 +516,6 @@ mod test {
         assert_eq!(GeneralError::BadArg.name(), "BAD_ARG");
         assert_eq!(ErrorKind::from(GeneralError::BadArg), kind::BAD_ARG);
         assert_eq!(Error::from(GeneralError::BadArg).kind(), kind::BAD_ARG);
-        assert_eq!(GeneralError::IoError.kind(), kind::IO_ERROR);
-        assert_eq!(GeneralError::IoError.category(), category::GENERAL);
-        assert_eq!(GeneralError::IoError.name(), "IO_ERROR");
-        assert_eq!(ErrorKind::from(GeneralError::IoError), kind::IO_ERROR);
-        assert_eq!(Error::from(GeneralError::IoError).kind(), kind::IO_ERROR);
     }
 
 }

@@ -469,10 +469,139 @@ impl<T> core::convert::From<ProcessorError> for core::result::Result<T, Error> {
 
 }
 
+
+/// Error type of the Net category.
+#[derive(Debug)]
+#[non_exhaustive]
+#[allow(clippy::enum_variant_names)]
+pub enum NetError<'h, 'p> {
+
+    /// A connection was refused.
+    Refused {
+
+        /// The peer.
+        peer: &'p str,
+
+        /// The port.
+        port: u16,
+    },
+
+    /// A host answers too slowly.
+    SlowHost {
+
+        /// The host.
+        host: &'h str,
+
+        /// The width of the host column.
+        width: usize,
+    },
+}
+
+
+impl<'h, 'p> NetError<'h, 'p> {
+    /// Returns the error kind.
+    #[inline]
+    pub fn kind(&self) -> ErrorKind {
+        match self {
+            Self::Refused { .. } => kind::net::REFUSED,
+            Self::SlowHost { .. } => kind::net::SLOW_HOST,
+        }
+
+    }
+
+
+    /// Returns the error category.
+    #[inline]
+    pub fn category(&self) -> ErrorCategory {
+        category::NET
+    }
+
+
+    /// Returns the error kind name.
+    #[inline]
+    pub fn name(&self) -> &'static str {
+        self.kind().name()
+    }
+
+}
+
+
+impl<'h, 'p> tighterror::Error for NetError<'h, 'p> {
+    type R = _p::R;
+    type Category = ErrorCategory;
+    type Kind = ErrorKind;
+
+    #[inline]
+    fn kind(&self) -> ErrorKind {
+        self.kind()
+    }
+
+}
+
+
+impl<'h, 'p> core::fmt::Display for NetError<'h, 'p> {
+    #[inline]
+    fn fmt(&self, f_: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Refused { peer, port } => {
+                core::write!(f_, "{peer} refused the connection to port {port}")
+            }
+
+            Self::SlowHost { host, width } => {
+                core::write!(f_, "[{host:>width$}] answers too slowly")
+            }
+
+        }
+
+    }
+
+}
+
+
+impl<'h, 'p> core::convert::From<NetError<'h, 'p>> for ErrorKind {
+    #[inline]
+    fn from(e: NetError<'h, 'p>) -> Self {
+        e.kind()
+    }
+
+}
+
+
+impl<'h, 'p> core::convert::From<NetError<'h, 'p>> for Error {
+    #[inline]
+    fn from(e: NetError<'h, 'p>) -> Self {
+        Self(e.kind())
+    }
+
+}
+
+
+impl<'h, 'p, T> core::convert::From<NetError<'h, 'p>>
+for core::result::Result<T, NetError<'h, 'p>> {
+
+    #[inline]
+    fn from(e: NetError<'h, 'p>) -> Self {
+        Err(e)
+    }
+
+}
+
+
+impl<'h, 'p, T> core::convert::From<NetError<'h, 'p>>
+for core::result::Result<T, Error> {
+
+    #[inline]
+    fn from(e: NetError<'h, 'p>) -> Self {
+        Err(e.into())
+    }
+
+}
+
 mod _cn {
     pub const PARSER: &str = "PARSER";
     pub const PROCESSOR: &str = "PROCESSOR";
-    pub static A: [&str; 2] = [PARSER, PROCESSOR];
+    pub const NET: &str = "NET";
+    pub static A: [&str; 3] = [PARSER, PROCESSOR, NET];
 }
 
 mod _n {
@@ -486,7 +615,13 @@ mod _n {
         pub static A: [&str; 2] = ["", BAD_FILE];
     }
 
-    pub static A: [&[&str]; 2] = [&parser::A, &processor::A];
+    pub(crate) mod net {
+        pub(crate) const REFUSED: &str = "REFUSED";
+        pub(crate) const SLOW_HOST: &str = "SLOW_HOST";
+        pub static A: [&str; 3] = ["", REFUSED, SLOW_HOST];
+    }
+
+    pub static A: [&[&str]; 3] = [&parser::A, &processor::A, &net::A];
 }
 
 mod _d {
@@ -500,17 +635,23 @@ mod _d {
         pub static A: [&str; 2] = ["", BAD_FILE];
     }
 
-    pub static A: [&[&str]; 2] = [&parser::A, &processor::A];
+    pub(crate) mod net {
+        pub(crate) const REFUSED: &str = "A connection was refused.";
+        pub(crate) const SLOW_HOST: &str = "A host answers too slowly.";
+        pub static A: [&str; 3] = ["", REFUSED, SLOW_HOST];
+    }
+
+    pub static A: [&[&str]; 3] = [&parser::A, &processor::A, &net::A];
 }
 
 mod _p {
-    pub const CAT_BITS: usize = 1;
-    pub const VAR_BITS: usize = 1;
+    pub const CAT_BITS: usize = 2;
+    pub const VAR_BITS: usize = 2;
     pub const KIND_BITS: usize = CAT_BITS + VAR_BITS;
     pub type R = u8;
-    pub const CAT_MAX: R = 1;
+    pub const CAT_MAX: R = 2;
     pub const VAR_MASK: R = R::MAX >> (R::BITS as usize - VAR_BITS);
-    pub static VAR_MAXES: [R; 2] = [1, 1];
+    pub static VAR_MAXES: [R; 3] = [1, 1, 2];
     pub const CAT_MASK: R = (R::MAX >> (R::BITS as usize - CAT_BITS)) << VAR_BITS;
     const _: () = assert!(KIND_BITS <= R::BITS as usize);
     const _: () = assert!(CAT_BITS <= usize::BITS as usize);
@@ -536,6 +677,9 @@ pub mod category {
 
     /// Processor errors category.
     pub const PROCESSOR: C = C::new(1);
+
+    /// Network errors category.
+    pub const NET: C = C::new(2);
 }
 
 
@@ -563,6 +707,19 @@ pub mod kind {
         pub const BAD_FILE: EK = EK::new(c::PROCESSOR, 1);
     }
 
+
+    /// Net category error kind constants.
+    pub mod net {
+        use super::c;
+        use super::EK;
+
+        /// A connection was refused.
+        pub const REFUSED: EK = EK::new(c::NET, 1);
+
+        /// A host answers too slowly.
+        pub const SLOW_HOST: EK = EK::new(c::NET, 2);
+    }
+
 }
 
 
@@ -576,7 +733,9 @@ mod test {
         assert_eq!(PARSER.name(), "PARSER");
         assert_eq!(tighterror::Category::name(& PARSER), "PARSER");
         assert_eq!(PROCESSOR.name(), "PROCESSOR");
-        assert_eq!(tighterror::Category::name(& PROCESSOR), "PROCESSOR")
+        assert_eq!(tighterror::Category::name(& PROCESSOR), "PROCESSOR");
+        assert_eq!(NET.name(), "NET");
+        assert_eq!(tighterror::Category::name(& NET), "NET")
     }
 
 
@@ -585,6 +744,7 @@ mod test {
         use category::*;
         assert_eq!(format!("{}", PARSER), "PARSER");
         assert_eq!(format!("{}", PROCESSOR), "PROCESSOR");
+        assert_eq!(format!("{}", NET), "NET");
     }
 
 
@@ -592,18 +752,18 @@ mod test {
     fn test_category_uniqueness() {
         use category::*;
         use std::collections::HashSet;
-        let cats: [ErrorCategory; 2] = [PARSER, PROCESSOR];
+        let cats: [ErrorCategory; 3] = [PARSER, PROCESSOR, NET];
         let set = HashSet::<ErrorCategory>::from_iter(cats);
-        assert_eq!(set.len(), 2);
+        assert_eq!(set.len(), 3);
     }
 
 
     #[test]
     fn test_category_values() {
         use category::*;
-        let cats: [ErrorCategory; 2] = [PARSER, PROCESSOR];
+        let cats: [ErrorCategory; 3] = [PARSER, PROCESSOR, NET];
         for c in cats {
-            assert!(c.0 <= 1);
+            assert!(c.0 <= 2);
         }
 
     }
@@ -616,6 +776,10 @@ mod test {
         assert_eq!(tighterror::Kind::name(& parser::BAD_FILE), "BAD_FILE");
         assert_eq!(processor::BAD_FILE.name(), "BAD_FILE");
         assert_eq!(tighterror::Kind::name(& processor::BAD_FILE), "BAD_FILE");
+        assert_eq!(net::REFUSED.name(), "REFUSED");
+        assert_eq!(tighterror::Kind::name(& net::REFUSED), "REFUSED");
+        assert_eq!(net::SLOW_HOST.name(), "SLOW_HOST");
+        assert_eq!(tighterror::Kind::name(& net::SLOW_HOST), "SLOW_HOST");
     }
 
 
@@ -624,6 +788,8 @@ mod test {
         use kind::*;
         assert_eq!(format!("{}", parser::BAD_FILE), "BAD_FILE");
         assert_eq!(format!("{}", processor::BAD_FILE), "BAD_FILE");
+        assert_eq!(format!("{}", net::REFUSED), "REFUSED");
+        assert_eq!(format!("{}", net::SLOW_HOST), "SLOW_HOST");
     }
 
 
@@ -631,9 +797,15 @@ mod test {
     fn test_err_kind_uniqueness() {
         use kind::*;
         use std::collections::HashSet;
-        let errs: [ErrorKind; 2] = [parser::BAD_FILE, processor::BAD_FILE];
+        let errs: [ErrorKind; 4] = [
+            parser::BAD_FILE,
+            processor::BAD_FILE,
+            net::REFUSED,
+            net::SLOW_HOST,
+        ];
+
         let set = HashSet::<ErrorKind>::from_iter(errs);
-        assert_eq!(set.len(), 2);
+        assert_eq!(set.len(), 4);
     }
 
 
@@ -641,9 +813,15 @@ mod test {
     fn test_err_kind_value_uniqueness() {
         use kind::*;
         use std::collections::HashSet;
-        let errs: [ErrorKind; 2] = [parser::BAD_FILE, processor::BAD_FILE];
+        let errs: [ErrorKind; 4] = [
+            parser::BAD_FILE,
+            processor::BAD_FILE,
+            net::REFUSED,
+            net::SLOW_HOST,
+        ];
+
         let set = HashSet::<_p::R>::from_iter(errs.iter().map(|ec| ec.value()));
-        assert_eq!(set.len(), 2);
+        assert_eq!(set.len(), 4);
     }
 
 
@@ -652,6 +830,8 @@ mod test {
         use kind::*;
         assert_eq!(parser::BAD_FILE.category(), category::PARSER);
         assert_eq!(processor::BAD_FILE.category(), category::PROCESSOR);
+        assert_eq!(net::REFUSED.category(), category::NET);
+        assert_eq!(net::SLOW_HOST.category(), category::NET);
     }
 
 
@@ -664,6 +844,10 @@ mod test {
         assert_eq!(
             ErrorKind::from_value(processor::BAD_FILE.value()).unwrap(),
             processor::BAD_FILE
+        );
+        assert_eq!(ErrorKind::from_value(net::REFUSED.value()).unwrap(), net::REFUSED);
+        assert_eq!(
+            ErrorKind::from_value(net::SLOW_HOST.value()).unwrap(), net::SLOW_HOST
         );
     }
 
@@ -678,6 +862,12 @@ mod test {
         assert_eq!(
             format!("{}", Error::from(processor::BAD_FILE)),
             "Processor file is malformed or missing."
+        );
+        assert_eq!(
+            format!("{}", Error::from(net::REFUSED)), "A connection was refused."
+        );
+        assert_eq!(
+            format!("{}", Error::from(net::SLOW_HOST)), "A host answers too slowly."
         );
     }
 

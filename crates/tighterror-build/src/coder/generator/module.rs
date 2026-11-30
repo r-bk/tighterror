@@ -1,6 +1,7 @@
 use crate::{
     FrozenOptions,
     coder::generator::{bits::Bits, helpers::*},
+    common::format_args,
     errors::TbError,
     spec::{CategorySpec, ErrorSpec, ModuleSpec, ReprType, Spec, WrappedSpec},
 };
@@ -815,6 +816,10 @@ impl<'a> ModuleGenerator<'a> {
 
     fn category_type_tokens(&self, c: &CategorySpec) -> TokenStream {
         let ident = format_ident!("{}", c.category_type_name());
+        let lifetimes = c.lifetimes();
+        let generics = generics_tokens(&lifetimes, &[]);
+        let result_generics = generics_tokens(&lifetimes, &["T"]);
+        let ty = quote! { #ident #generics };
         let err_name = self.err_name_ident();
         let err_kind_name = self.err_kind_name_ident();
         let err_cat_name = self.err_cat_name_ident();
@@ -825,19 +830,41 @@ impl<'a> ModuleGenerator<'a> {
         let variants = c.errors.iter().map(|e| {
             let doc = doc_tokens(self.module.err_kind_const_doc(c, e));
             let variant = format_ident!("{}", e.variant_name());
+            if e.fields.is_empty() {
+                return quote! {
+                    #doc
+                    #variant
+                };
+            }
+            let fields = e.fields.iter().map(|f| {
+                let doc = doc_tokens(f.doc.as_deref().unwrap_or_default());
+                let name = format_ident!("{}", f.name);
+                let ty = field_type_tokens(&f.ty);
+                quote! {
+                    #doc
+                    #name: #ty
+                }
+            });
             quote! {
                 #doc
-                #variant
+                #variant {
+                    #(#fields),*
+                }
             }
         });
         let kind_arms = c.errors.iter().map(|e| {
             let variant = format_ident!("{}", e.variant_name());
             let kind = self.err_kind_const_path(c, e);
-            quote! { Self::#variant => #kind }
+            if e.fields.is_empty() {
+                quote! { Self::#variant => #kind }
+            } else {
+                quote! { Self::#variant { .. } => #kind }
+            }
         });
+        let (fmt_param, display) = self.category_type_display_tokens(c);
         let error_trait = if self.module.error_trait() {
             quote! {
-                impl core::error::Error for #ident {}
+                impl #generics core::error::Error for #ty {}
             }
         } else {
             TokenStream::default()
@@ -847,11 +874,11 @@ impl<'a> ModuleGenerator<'a> {
             #[derive(Debug)]
             #[non_exhaustive]
             #[allow(clippy::enum_variant_names)]
-            pub enum #ident {
+            pub enum #ty {
                 #(#variants),*
             }
 
-            impl #ident {
+            impl #generics #ty {
                 #[doc = " Returns the error kind."]
                 #[inline]
                 pub fn kind(&self) -> #err_kind_name {
@@ -873,7 +900,7 @@ impl<'a> ModuleGenerator<'a> {
                 }
             }
 
-            impl tighterror::Error for #ident {
+            impl #generics tighterror::Error for #ty {
                 type R = #private_mod::R;
                 type Category = #err_cat_name;
                 type Kind = #err_kind_name;
@@ -884,43 +911,82 @@ impl<'a> ModuleGenerator<'a> {
                 }
             }
 
-            impl core::fmt::Display for #ident {
+            impl #generics core::fmt::Display for #ty {
                 #[inline]
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-                    f.pad(self.kind().display())
+                fn fmt(&self, #fmt_param: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                    #display
                 }
             }
 
-            impl core::convert::From<#ident> for #err_kind_name {
+            impl #generics core::convert::From<#ty> for #err_kind_name {
                 #[inline]
-                fn from(e: #ident) -> Self {
+                fn from(e: #ty) -> Self {
                     e.kind()
                 }
             }
 
-            impl core::convert::From<#ident> for #err_name {
+            impl #generics core::convert::From<#ty> for #err_name {
                 #[inline]
-                fn from(e: #ident) -> Self {
+                fn from(e: #ty) -> Self {
                     Self(e.kind())
                 }
             }
 
-            impl<T> core::convert::From<#ident> for core::result::Result<T, #ident> {
+            impl #result_generics core::convert::From<#ty> for core::result::Result<T, #ty> {
                 #[inline]
-                fn from(e: #ident) -> Self {
+                fn from(e: #ty) -> Self {
                     Err(e)
                 }
             }
 
-            impl<T> core::convert::From<#ident> for core::result::Result<T, #err_name> {
+            impl #result_generics core::convert::From<#ty> for core::result::Result<T, #err_name> {
                 #[inline]
-                fn from(e: #ident) -> Self {
+                fn from(e: #ty) -> Self {
                     Err(e.into())
                 }
             }
 
             #error_trait
         }
+    }
+
+    fn category_type_display_tokens(&self, c: &CategorySpec) -> (Ident, TokenStream) {
+        if c.errors.iter().all(|e| e.format.is_none()) {
+            let f = format_ident!("f");
+            return (f.clone(), quote! { #f.pad(self.kind().display()) });
+        }
+        let f = format_ident!("f_");
+        let own_display = quote! { #f.pad(self.kind().display()) };
+        let arms = c.errors.iter().filter_map(|e| {
+            let format = e.format.as_deref()?;
+            let variant = format_ident!("{}", e.variant_name());
+            let names = format_args::named_args(format).expect("the parser checks formats");
+            let mut bindings: Vec<TokenStream> = names
+                .iter()
+                .map(|n| {
+                    let ident = format_ident!("{}", n);
+                    quote! { #ident }
+                })
+                .collect();
+            if names.len() < e.fields.len() {
+                bindings.push(quote! { .. });
+            }
+            Some(quote! {
+                Self::#variant { #(#bindings),* } => core::write!(#f, #format)
+            })
+        });
+        let other = if c.errors.iter().any(|e| e.format.is_none()) {
+            quote! { _ => #own_display, }
+        } else {
+            TokenStream::default()
+        };
+        let body = quote! {
+            match self {
+                #(#arms,)*
+                #other
+            }
+        };
+        (f, body)
     }
 
     fn err_kind_const_path(&self, c: &CategorySpec, e: &ErrorSpec) -> TokenStream {
@@ -1332,7 +1398,7 @@ impl<'a> ModuleGenerator<'a> {
         let iter = self.module.category_type_categories().map(|c| {
             let ident = format_ident!("{}", c.category_type_name());
             let cat_ident = format_ident!("{}", c.ident_name());
-            let err_iter = c.errors.iter().map(|e| {
+            let err_iter = c.errors.iter().filter(|e| e.fields.is_empty()).map(|e| {
                 let variant = format_ident!("{}", e.variant_name());
                 let kind = self.err_kind_const_path(c, e);
                 let name = e.name.as_str();
@@ -1362,7 +1428,7 @@ impl<'a> ModuleGenerator<'a> {
         }
         let iter = self.module.category_type_categories().map(|c| {
             let ident = format_ident!("{}", c.category_type_name());
-            let err_iter = c.errors.iter().map(|e| {
+            let err_iter = c.errors.iter().filter(|e| e.fields.is_empty()).map(|e| {
                 let variant = format_ident!("{}", e.variant_name());
                 let display = e.display.as_deref().unwrap_or(e.name.as_str());
                 quote! {

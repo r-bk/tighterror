@@ -81,6 +81,22 @@ pub fn type_path_tokens(path: &str) -> TokenStream {
     TokenStream::from_str(path).expect("the parser checks type paths")
 }
 
+pub fn generics_tokens(lifetimes: &[String], types: &[&str]) -> TokenStream {
+    let params: Vec<String> = lifetimes
+        .iter()
+        .map(|l| format!("'{l}"))
+        .chain(types.iter().map(|t| t.to_string()))
+        .collect();
+    if params.is_empty() {
+        return TokenStream::default();
+    }
+    TokenStream::from_str(&format!("<{}>", params.join(", "))).expect("lifetimes and types parse")
+}
+
+pub fn field_type_tokens(ty: &str) -> TokenStream {
+    TokenStream::from_str(ty).expect("the parser checks field types")
+}
+
 #[cfg(test)]
 mod testing {
     use super::*;

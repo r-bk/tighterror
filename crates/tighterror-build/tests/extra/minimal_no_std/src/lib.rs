@@ -32,8 +32,9 @@ mod tests {
     }
 
     // Checks that a category type converts into a Result and implements the
-    // error trait from core in a no_std crate. It simulates a function that
-    // fails with the category type.
+    // error trait from core in a no_std crate, also with a variant that has
+    // a field and a format. It simulates a function that fails with the
+    // category type.
     #[test]
     fn test_category_type() {
         // fail with a variant, and with the module's error
@@ -42,6 +43,6 @@ mod tests {
 
         // the category type is an error of core
         fn is_error<T: core::error::Error>(_: &T) {}
-        is_error(&GeneralError::IoError);
+        is_error(&GeneralError::IoError { code: 5 });
     }
 }

@@ -5,6 +5,9 @@ module errors {
         spec { category-type #true }
         error BAD_FILE
         error BAD_ARG
-        error IO_ERROR
+        error IO_ERROR {
+            spec { format "I/O error {code}" }
+            field code type=i32
+        }
     }
 }
