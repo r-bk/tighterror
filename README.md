@@ -40,14 +40,11 @@ _tighterror_ tries to achieve the following goals:
   - [x] single
   - [x] multiple
   - [x] separate files
+- [x] Category error types
 - [x] Wrapped errors of other crates
 - [x] Code generation
   - [x] in a build script
   - [x] into the source tree
-
-Next:
-
-- [ ] Category error types
 
 Future options:
 
