@@ -23,6 +23,7 @@
 //! 1. [Concepts](#concepts)
 //!     * [Layout](#layout)
 //! 1. [Generated API](#generated-api)
+//!     * [Category Types](#category-types)
 //!     * [Wrapped Errors](#wrapped-errors)
 //! 1. [Motivation](#motivation)
 //!     * [Error as Trait Object](#error-as-trait-object)
@@ -289,6 +290,73 @@
 //! # }
 //! ```
 //!
+//! ## Category Types
+//!
+//! A function that fails with the errors of one category only can return
+//! a *category type* rather than `Error`. It is an enum with a variant per
+//! error of the category, so the caller of the function sees which errors
+//! it can get, and nothing else.
+//!
+//! The `category-type` [category setting][category-settings] generates it,
+//! named after the category, next to `Error`:
+//!
+//! ```kdl
+//! module errors {
+//!     category Parser {
+//!         spec { category-type #true }
+//!         error BAD_TOKEN display="Decoded an invalid token."
+//!         error QUEUE_FULL
+//!     }
+//! }
+//! ```
+//!
+//! ```rust
+//! #[derive(Debug)]
+//! #[non_exhaustive]
+//! pub enum ParserError {
+//!     BadToken,
+//!     QueueFull,
+//! }
+//!
+//! // impl ParserError { kind(), category(), name() }
+//! // impl tighterror::Error for ParserError { /* ... */ }
+//! // impl Display for ParserError { /* ... */ }
+//! // impl From<ParserError> for ErrorKind, Error,
+//! //     Result<T, ParserError> and Result<T, Error>
+//! // impl core::error::Error for ParserError {}
+//! ```
+//!
+//! A variant has the *error kind*, the category and the display text of its
+//! error. It is written as the variant of any enum, e.g.
+//! `ParserError::QueueFull`, and `.into()` turns it into an `Err`. `?`
+//! converts it into `Error`, which keeps its *error kind*:
+//!
+//! ```rust,ignore
+//! fn push(queue: &mut Vec<Token>, token: Token) -> Result<(), ParserError> {
+//!     if queue.len() == MAX_TOKENS {
+//!         return ParserError::QueueFull.into();
+//!     }
+//!     queue.push(token);
+//!     Ok(())
+//! }
+//!
+//! fn parse(input: &str) -> Result<Vec<Token>, Error> {
+//!     let mut queue = Vec::new();
+//!     for token in tokenize(input) {
+//!         push(&mut queue, token)?;
+//!     }
+//!     Ok(queue)
+//! }
+//! ```
+//!
+//! The enum is `#[non_exhaustive]`, so a match on it in another crate needs
+//! a `_` arm, as a match on *error kinds* does, and a new error in the
+//! category breaks no caller
+//! ([reference](https://doc.rust-lang.org/reference/attributes/type_system.html#the-non_exhaustive-attribute)).
+//! In its own crate a match on it needs no `_` arm.
+//!
+//! [category-settings]: https://docs.rs/tighterror-build/latest/tighterror_build/#category-settings
+//!
 //! ## Wrapped Errors
 //!
 //! A crate can wrap the *tighterror* of a crate it builds on in a category
@@ -333,7 +401,9 @@
 //! another crate, along with an implementation of [`Wraps`] for every
 //! wrapped kind type.
 //!
-//! The wrapped crate must export both types.
+//! The wrapped crate must export both types. A
+//! [category type](#category-types) of the wrapped crate converts through
+//! that crate's `Error`, as in `.map_err(text::errors::Error::from)?`.
 //!
 //! An error that reaches the module through another wrapping crate is in
 //! the category of that crate. So it is a different *error kind* than the
