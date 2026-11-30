@@ -150,7 +150,6 @@ impl<'a> KdlParser<'a> {
                     ERROR_TRAIT => m.error_trait = Some(self.boolean(key, sn, v)?),
                     FLAT_KINDS => m.flat_kinds = Some(self.boolean(key, sn, v)?),
                     DOC_FROM_DISPLAY => m.oes.doc_from_display = Some(self.boolean(key, sn, v)?),
-                    VARIANT_TYPE => m.oes.variant_type = Some(self.boolean(key, sn, v)?),
                     REPR => m.repr = Some(self.repr(key, sn, v)?),
                     _ => return self.unknown_setting(MODULE, key, sn),
                 }
@@ -221,7 +220,6 @@ impl<'a> KdlParser<'a> {
                 match key {
                     DOC => c.doc = Some(self.string(key, sn, v)?),
                     DOC_FROM_DISPLAY => c.oes.doc_from_display = Some(self.boolean(key, sn, v)?),
-                    VARIANT_TYPE => c.oes.variant_type = Some(self.boolean(key, sn, v)?),
                     WRAP_ERROR_TYPE => error_type = Some(self.type_path(key, sn, v)?),
                     WRAP_KIND_TYPE => kind_type = Some(self.type_path(key, sn, v)?),
                     _ => return self.unknown_setting(CATEGORY, key, sn),
@@ -245,9 +243,9 @@ impl<'a> KdlParser<'a> {
             }
         };
         if c.wrapped.is_some() {
-            if c.oes.doc_from_display.is_some() || c.oes.variant_type.is_some() {
+            if c.oes.doc_from_display.is_some() {
                 error!(
-                    "{}: category `{}` wraps another error, so `{DOC_FROM_DISPLAY}` and `{VARIANT_TYPE}` don't apply",
+                    "{}: category `{}` wraps another error, so `{DOC_FROM_DISPLAY}` doesn't apply",
                     self.node_pos(n),
                     c.name
                 );
@@ -316,21 +314,6 @@ impl<'a> KdlParser<'a> {
                     DISPLAY => e.display = Some(self.string(key, sn, v)?),
                     DOC => e.doc = Some(self.string(key, sn, v)?),
                     DOC_FROM_DISPLAY => e.oes.doc_from_display = Some(self.boolean(key, sn, v)?),
-                    VARIANT_TYPE => match v {
-                        KdlValue::Bool(b) => e.oes.variant_type = Some(*b),
-                        KdlValue::String(s) => {
-                            self.at(sn, check_variant_type_name(s))?;
-                            e.oes.variant_type = Some(true);
-                            e.variant_type_name = Some(s.clone());
-                        }
-                        _ => {
-                            error!(
-                                "{}: `{key}` must be a bool or a type name: {v}",
-                                self.node_pos(sn)
-                            );
-                            return BAD_VALUE_TYPE.into();
-                        }
-                    },
                     _ => return self.unknown_setting(ERROR, key, sn),
                 }
             }

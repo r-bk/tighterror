@@ -113,20 +113,4 @@ mod tests {
             internal_errors::kind::processor::BAD_FILE,
         );
     }
-
-    #[test]
-    fn test_variant_types() {
-        assert_eq!(
-            format!("{}", flat_kinds_mod::variant::types::CatOneErrOne),
-            "CatOne error #1"
-        );
-        assert_eq!(
-            format!("{}", flat_kinds_mod::variant::types::CatOneWithoutDisplay),
-            "CatOneWithoutDisplay"
-        );
-        assert_eq!(
-            format!("{}", flat_kinds_mod::variant::types::CatTwoSpecial),
-            "CatTwoSpecial"
-        );
-    }
 }

@@ -77,14 +77,6 @@ pub fn categories_mod_ident() -> Ident {
     format_ident!("{}", idents::CATEGORY_CONSTS_MOD)
 }
 
-pub fn variants_mod_ident() -> Ident {
-    format_ident!("{}", idents::VARIANTS_MOD)
-}
-
-pub fn types_mod_ident() -> Ident {
-    format_ident!("{}", idents::TYPES_MOD)
-}
-
 pub fn type_path_tokens(path: &str) -> TokenStream {
     TokenStream::from_str(path).expect("the parser checks type paths")
 }
