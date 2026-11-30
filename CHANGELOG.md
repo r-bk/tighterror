@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- generate a category type, an enum with a variant per error of the
+  category, with the `category-type` setting of a category, or of a module
+  for all its categories. A function that fails with the errors of one
+  category only can return it, and `?` converts it into `Error`:
+
+  ```kdl
+  category Parser {
+      spec { category-type #true }
+      error BAD_TOKEN display="Decoded an invalid token."
+      error QUEUE_FULL
+  }
+  ```
+
+  `category-type #true` names the enum after the category, e.g.,
+  `ParserError`, and `category-type TokenError` names it `TokenError`.
+
 ### Removed
 
 - remove variant types: the `variant-type` setting, the generated
