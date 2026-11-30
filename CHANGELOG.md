@@ -27,6 +27,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `category-type #true` names the enum after the category, e.g.,
   `ParserError`, and `category-type TokenError` names it `TokenError`.
 
+- carry fields in the variants of a category type, and show them in the
+  display text of a variant with the `format` setting of its error:
+
+  ```kdl
+  error BAD_TOKEN display="Decoded an invalid token." {
+      spec { format "invalid token {token:?} at offset {offset}" }
+      field token type="&'a str"
+      field offset type=usize
+  }
+  ```
+
+  A field may borrow with a lifetime named by a single lowercase letter,
+  e.g., `'a`, which becomes a lifetime parameter of the category type, as
+  in `ParserError<'a>`. The conversion into `Error` keeps the error kind
+  and drops the fields.
+
 ### Removed
 
 - remove variant types: the `variant-type` setting, the generated
