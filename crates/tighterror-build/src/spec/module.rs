@@ -25,6 +25,8 @@ pub struct ModuleSpec {
     /// A custom name for the ErrorCategory struct
     pub err_cat_name: Option<String>,
     pub oes: OverridableErrorSpec,
+    /// Default for the categories: generate a category type
+    pub category_type: Option<bool>,
     /// Place the error kind consts under `mod kind`
     /// and not under `mod kind::<category_mod>`.
     /// Requires all error names to be unique per module.
@@ -132,6 +134,19 @@ impl ModuleSpec {
 
     pub fn flat_kinds(&self) -> bool {
         self.flat_kinds.unwrap_or(DEFAULT_FLAT_KINDS)
+    }
+
+    pub fn cat_has_category_type(&self, c: &CategorySpec) -> bool {
+        c.wrapped.is_none()
+            && c.category_type
+                .or(self.category_type)
+                .unwrap_or(DEFAULT_CATEGORY_TYPE)
+    }
+
+    pub fn category_type_categories(&self) -> impl Iterator<Item = &CategorySpec> {
+        self.categories
+            .iter()
+            .filter(|c| self.cat_has_category_type(c))
     }
 }
 

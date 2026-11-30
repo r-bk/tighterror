@@ -8,6 +8,7 @@ pub const NO_STD: &str = "no-std";
 pub const DOC: &str = "doc";
 pub const DISPLAY: &str = "display";
 pub const DOC_FROM_DISPLAY: &str = "doc-from-display";
+pub const CATEGORY_TYPE: &str = "category-type";
 pub const FLAT_KINDS: &str = "flat-kinds";
 pub const ERR_DOC: &str = "err-doc";
 pub const ERR_KIND_DOC: &str = "err-kind-doc";
@@ -22,7 +23,7 @@ pub const REPR: &str = "repr";
 pub const WRAP_ERROR_TYPE: &str = "wrap-error-type";
 pub const WRAP_KIND_TYPE: &str = "wrap-kind-type";
 
-pub const ALL_KWS: [&str; 22] = [
+pub const ALL_KWS: [&str; 23] = [
     SPEC,
     MODULE,
     CATEGORY,
@@ -32,6 +33,7 @@ pub const ALL_KWS: [&str; 22] = [
     DOC,
     DISPLAY,
     DOC_FROM_DISPLAY,
+    CATEGORY_TYPE,
     FLAT_KINDS,
     ERR_DOC,
     ERR_KIND_DOC,

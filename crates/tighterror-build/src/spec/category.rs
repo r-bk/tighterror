@@ -1,6 +1,6 @@
 use crate::{
     common::casing,
-    spec::{ErrorSpec, OverridableErrorSpec},
+    spec::{ErrorSpec, OverridableErrorSpec, definitions::CATEGORY_TYPE_SUFFIX},
 };
 use convert_case::Case::{Snake, UpperCamel, UpperSnake};
 
@@ -13,6 +13,10 @@ pub struct CategorySpec {
     pub errors: Vec<ErrorSpec>,
     /// The error of another crate that the category wraps
     pub wrapped: Option<WrappedSpec>,
+    /// Generate a category type
+    pub category_type: Option<bool>,
+    /// A custom name for the category type
+    pub category_type_name: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -30,5 +34,12 @@ impl CategorySpec {
 
     pub fn module_name(&self) -> String {
         casing::convert_case(&self.name, UpperCamel, Snake)
+    }
+
+    pub fn category_type_name(&self) -> String {
+        match self.category_type_name {
+            Some(ref n) => n.clone(),
+            None => format!("{}{CATEGORY_TYPE_SUFFIX}", self.name),
+        }
     }
 }
