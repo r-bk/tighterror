@@ -38,14 +38,9 @@ module errors {
         error OUT_OF_MEMORY display="Memory pool is empty."
         error QUEUE_FULL display="Processing queue is full."
         error WITHOUT_DISPLAY {
-            spec {
-                doc "An error without display string."
-                variant-type #true
-            }
+            spec { doc "An error without display string." }
         }
-        error WITHOUT_DOC display="An error without doc string." {
-            spec { variant-type #true }
-        }
+        error WITHOUT_DOC display="An error without doc string."
     }
     category General {
         spec { doc "General errors category." }
@@ -77,7 +72,6 @@ module flat_kinds_mod {
     spec {
         flat-kinds #true
         doc-from-display #true
-        variant-type #true
     }
     category CatOne {
         spec { doc "Category #1" }
@@ -93,19 +87,13 @@ module flat_kinds_mod {
         error CAT_TWO_ERR_ONE display="CatTwo error #1"
         error CAT_TWO_ERR_TWO display="CatTwo error #2"
         error CAT_TWO_WITHOUT_DISPLAY {
-            spec {
-                doc "A CatTwo error without display string."
-                variant-type CatTwoSpecial
-            }
+            spec { doc "A CatTwo error without display string." }
         }
     }
 }
 
 module flat_kinds_mod_without_display {
-    spec {
-        flat-kinds #true
-        variant-type #true
-    }
+    spec { flat-kinds #true }
     category CatOne {
         spec { doc "Category #1" }
         error CAT_ONE_ERR_ONE {
@@ -124,10 +112,7 @@ module flat_kinds_mod_without_display {
             spec { doc "CatTwo error #2" }
         }
         error CAT_TWO_CUSTOM_NAME {
-            spec {
-                doc "A CatTwo error without display string."
-                variant-type CatTwoCustomVariantTypeName
-            }
+            spec { doc "A CatTwo error without display string." }
         }
     }
 }

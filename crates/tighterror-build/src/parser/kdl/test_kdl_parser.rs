@@ -147,7 +147,6 @@ module errors {
         error-trait #false
         flat-kinds #false
         doc-from-display #true
-        variant-type #true
         repr u32
     }
     category General {
@@ -170,7 +169,6 @@ module errors {
     assert_eq!(m.error_trait, Some(false));
     assert_eq!(m.flat_kinds, Some(false));
     assert_eq!(m.oes.doc_from_display, Some(true));
-    assert_eq!(m.oes.variant_type, Some(true));
     assert_eq!(m.repr, Some(ReprType::U32));
 }
 
@@ -221,13 +219,12 @@ fn test_category_settings() {
 
     // set every category setting once
     let s = in_category(
-        "spec { doc \"Category doc.\"; doc-from-display #true; variant-type #true }",
+        "spec { doc \"Category doc.\"; doc-from-display #true }",
         "error BAD_FILE",
     );
     let c = &KdlParser::parse_str(&s).unwrap().modules[0].categories[0];
     assert_eq!(c.doc.as_deref(), Some("Category doc."));
     assert_eq!(c.oes.doc_from_display, Some(true));
-    assert_eq!(c.oes.variant_type, Some(true));
 
     // a module setting is unknown in a category
     let s = in_category("spec { flat-kinds #true }", "error BAD_FILE");
@@ -294,16 +291,11 @@ fn test_wrapped_category() {
     let spec = "spec { wrap-error-type text::Error; wrap-kind-type text::ErrorKind }";
     let s = with_wrapping_category(spec, "error BAD_GLYPH");
     assert_eq!(kind(&s), BAD_OBJECT_ATTRIBUTE);
-    for default in ["doc-from-display #true", "variant-type #false"] {
-        let spec = format!(
-            "spec {{ wrap-error-type text::Error; wrap-kind-type text::ErrorKind; {default} }}"
-        );
-        assert_eq!(
-            kind(&with_wrapping_category(&spec, "")),
-            BAD_OBJECT_ATTRIBUTE,
-            "{default}"
-        );
-    }
+    let with_default = "spec { wrap-error-type text::Error; wrap-kind-type text::ErrorKind; doc-from-display #true }";
+    assert_eq!(
+        kind(&with_wrapping_category(with_default, "")),
+        BAD_OBJECT_ATTRIBUTE
+    );
 
     // a module whose only category wraps is rejected
     let s = format!("module errors {{\n category Text {{ {spec} }}\n}}\n");
@@ -333,8 +325,7 @@ fn test_wrapped_category() {
 }
 
 // Checks the error settings: `display` on the line or in `spec`, with
-// `spec` taking precedence, a multi-line `doc`, and `variant-type` as a bool
-// or as a type name.
+// `spec` taking precedence, a multi-line `doc`, and `doc-from-display`.
 #[test]
 fn test_error_settings() {
     log_init();
@@ -360,27 +351,18 @@ fn test_error_settings() {
     let e = &KdlParser::parse_str(&s).unwrap().modules[0].categories[0].errors[0];
     assert_eq!(e.doc.as_deref(), Some("First line.\n\nSecond line."));
 
-    // variant-type as a bool and as a type name
-    let s = in_category(
-        "",
-        "error A_ERR { spec { variant-type #false; doc-from-display #true } }\n\
-         error B_ERR { spec { variant-type CustomName } }",
-    );
-    let errors = &KdlParser::parse_str(&s).unwrap().modules[0].categories[0].errors;
+    // doc-from-display as a bool
+    let s = in_category("", "error A_ERR { spec { doc-from-display #true } }");
+    let e = &KdlParser::parse_str(&s).unwrap().modules[0].categories[0].errors[0];
     assert_eq!(
-        errors[0].oes,
+        e.oes,
         OverridableErrorSpec {
-            variant_type: Some(false),
             doc_from_display: Some(true),
         }
     );
-    assert_eq!(errors[1].oes.variant_type, Some(true));
-    assert_eq!(errors[1].variant_type_name.as_deref(), Some("CustomName"));
 
-    // a bad type name, a wrong value type and a repeated display are rejected
-    let s = in_category("", "error A_ERR { spec { variant-type badName } }");
-    assert_eq!(kind(&s), BAD_IDENTIFIER_CASE);
-    let s = in_category("", "error A_ERR { spec { variant-type 1 } }");
+    // a wrong value type and a repeated display are rejected
+    let s = in_category("", "error A_ERR { spec { doc-from-display 1 } }");
     assert_eq!(kind(&s), BAD_VALUE_TYPE);
     let s = in_category("", "error A_ERR display=\"a\" display=\"b\"");
     assert_eq!(kind(&s), BAD_OBJECT_ATTRIBUTE);
@@ -600,84 +582,20 @@ fn test_type_names() {
     }
 }
 
-// Checks the rules of variant type names: their case, collisions with the
-// module's type names, and uniqueness. It simulates both explicit names and
-// names derived from error names.
+// Checks that `variant-type` is an unknown setting of a module, a category
+// and an error. It simulates a specification written for tighterror-build
+// 0.0.24, which generated variant types.
 #[test]
-fn test_variant_type_names() {
+fn test_variant_type_is_unknown() {
     log_init();
 
-    // a variant type name follows the type name rules, avoids the module's
-    // type names and is unique
-    let pfx = "module errors {\n spec { err-name CustomErr; err-cat-name CustomErrCat; err-kind-name CustomErrKind }\n category General {\n  error EXISTING_ERR { spec { variant-type ExistingErr } }\n";
-    for (bad, k) in [
-        ("MY_ERR", BAD_IDENTIFIER_CHARACTERS),
-        ("my_err", BAD_IDENTIFIER_CHARACTERS),
-        ("myErr", BAD_IDENTIFIER_CASE),
-        ("myerr", BAD_IDENTIFIER_CASE),
-        ("CustomErr", NAME_COLLISION),
-        ("CustomErrCat", NAME_COLLISION),
-        ("CustomErrKind", NAME_COLLISION),
-        ("ExistingErr", NON_UNIQUE_NAME),
+    // the setting is rejected on each node that took it
+    for s in [
+        with_module_spec("variant-type #true"),
+        in_category("spec { variant-type #true }", "error A_ERR"),
+        in_category("", "error A_ERR { spec { variant-type #true } }"),
+        in_category("", "error A_ERR { spec { variant-type CustomName } }"),
     ] {
-        let s = format!("{pfx}  error MY_ERR {{ spec {{ variant-type {bad} }} }}\n }}\n}}");
-        assert_eq!(kind(&s), k, "{bad}");
+        assert_eq!(kind(&s), BAD_OBJECT_ATTRIBUTE, "{s}");
     }
-
-    // with flat kinds, variant type names are unique across categories
-    let s = "module errors {\n spec { variant-type #true }\n category CatOne { error ONE { spec { variant-type Same } } }\n category CatTwo { error TWO { spec { variant-type Same } } }\n}";
-    assert_eq!(kind(s), NON_UNIQUE_NAME);
-
-    // without flat kinds, the same name in two categories does not clash
-    let s = "module errors {\n spec { variant-type #true; flat-kinds #false }\n category CatOne { error ONE { spec { variant-type Same } } }\n category CatTwo { error TWO { spec { variant-type Same } } }\n}";
-    assert!(KdlParser::parse_str(s).is_ok());
-}
-
-// Checks that variant type names collide or repeat only among the errors
-// that get a variant type. The errors simulate names whose derived variant
-// type names are `Error`, `ErrorKind`, `ErrorCategory` and `FooBar`.
-#[test]
-fn test_variant_type_names_need_variant_type() {
-    log_init();
-
-    // without variant types the derived names collide with nothing
-    let s = in_category("", "error ERROR\nerror ERROR_KIND\nerror ERROR_CATEGORY");
-    assert!(KdlParser::parse_str(&s).is_ok());
-
-    // a module default gives each error a variant type that collides
-    for name in ["ERROR", "ERROR_KIND", "ERROR_CATEGORY"] {
-        let s = format!(
-            "module errors {{\n spec {{ variant-type #true }}\n category General {{ error {name} }}\n}}"
-        );
-        assert_eq!(kind(&s), NAME_COLLISION, "{name}");
-    }
-
-    // an error that turns the module default off collides with nothing
-    let s = "module errors {\n spec { variant-type #true }\n category General { error ERROR_KIND { spec { variant-type #false } } }\n}";
-    assert!(KdlParser::parse_str(s).is_ok());
-
-    // only BAZ gets a variant type, so FOO_BAR's derived name is not taken
-    let s = in_category(
-        "",
-        "error FOO_BAR\nerror BAZ { spec { variant-type FooBar } }",
-    );
-    assert!(KdlParser::parse_str(&s).is_ok());
-
-    // both errors get a variant type named FooBar
-    let s = in_category(
-        "",
-        "error FOO_BAR { spec { variant-type #true } }\nerror BAZ { spec { variant-type FooBar } }",
-    );
-    assert_eq!(kind(&s), NON_UNIQUE_NAME);
-
-    // a category default gives FOO_BAR its derived variant type FooBar
-    let s = in_category(
-        "spec { variant-type #true }",
-        "error FOO_BAR\nerror BAZ { spec { variant-type FooBar } }",
-    );
-    assert_eq!(kind(&s), NON_UNIQUE_NAME);
-
-    // across categories with flat kinds, only BAZ gets a variant type
-    let s = "module errors {\n category CatOne { error FOO_BAR }\n category CatTwo { error BAZ { spec { variant-type FooBar } } }\n}";
-    assert!(KdlParser::parse_str(s).is_ok());
 }

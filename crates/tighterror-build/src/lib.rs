@@ -86,7 +86,7 @@
 //!         error FILE_NOT_FOUND {
 //!             spec {
 //!                 display "File not found."
-//!                 variant-type #true
+//!                 doc-from-display #true
 //!             }
 //!         }
 //!     }
@@ -153,7 +153,6 @@
 //! | `flat-kinds`           | bool   | `#true`         | Put all error kinds of the module in one namespace. |
 //! | `repr`                 | string | see below       | Underlying type of the [Kind] struct.               |
 //! | `doc-from-display`     | bool   | `#false`        | Default for the errors of the module.               |
-//! | `variant-type`         | bool   | `#false`        | Default for the errors of the module.               |
 //!
 //! A [build script](#build-script) leaves the module `doc` out, because
 //! `include!` doesn't accept it. The documentation of the module goes on the
@@ -169,11 +168,10 @@
 //! [wrapped][wrapped-errors] kinds make them too wide, the compilation
 //! fails instead.
 //!
-//! With `flat-kinds`, the error kinds are `kind::NAME` and the variant
-//! types `variant::types::Name`, so their names are unique in the module.
-//! With `flat-kinds #false` they move to a module per category, e.g.
-//! `kind::parser::NAME`, and their names need to be unique in the category
-//! only.
+//! With `flat-kinds`, the error kinds are `kind::NAME`, so their names are
+//! unique in the module. With `flat-kinds #false` they move to a module per
+//! category, e.g. `kind::parser::NAME`, and their names need to be unique in
+//! the category only.
 //!
 //! ## Category Settings
 //!
@@ -181,32 +179,25 @@
 //! |--------------------|--------|----------|-----------------------------------------|
 //! | `doc`              | string | none     | Doc comment of the category constant.   |
 //! | `doc-from-display` | bool   | `#false` | Default for the errors of the category. |
-//! | `variant-type`     | bool   | `#false` | Default for the errors of the category. |
 //! | `wrap-error-type`  | string | none     | Path of the wrapped [Error] struct.     |
 //! | `wrap-kind-type`   | string | none     | Path of the wrapped [Kind] struct.      |
 //!
 //! A category that sets `wrap-error-type` and `wrap-kind-type`
 //! [wraps][wrapped-errors] the errors of another crate. It sets both, holds
-//! no errors, sets neither `doc-from-display` nor `variant-type`, and is not
-//! the only category of its module. The paths resolve in the module that
-//! holds the generated code, e.g. `text::errors::Error` for a dependency
-//! `text`.
+//! no errors, doesn't set `doc-from-display`, and is not the only category
+//! of its module. The paths resolve in the module that holds the generated
+//! code, e.g. `text::errors::Error` for a dependency `text`.
 //!
 //! ## Error Settings
 //!
-//! | Setting            | Type         | Default  | Description                                          |
-//! |--------------------|--------------|----------|------------------------------------------------------|
-//! | `display`          | string       | the name | The `Display` text of the error kind.                |
-//! | `doc`              | string       | none     | Doc comment of the error kind constant.              |
-//! | `doc-from-display` | bool         | `#false` | Use a set `display` as the doc when `doc` is unset.  |
-//! | `variant-type`     | bool or name | `#false` | Generate a variant type for the error.               |
+//! | Setting            | Type   | Default  | Description                                         |
+//! |--------------------|--------|----------|-----------------------------------------------------|
+//! | `display`          | string | the name | The `Display` text of the error kind.               |
+//! | `doc`              | string | none     | Doc comment of the error kind constant.             |
+//! | `doc-from-display` | bool   | `#false` | Use a set `display` as the doc when `doc` is unset. |
 //!
-//! `doc-from-display` and `variant-type` set on an error win over its
-//! category, and a category's win over its module.
-//!
-//! `variant-type #true` names the variant type after the error, e.g.
-//! `OPERATION_TIMEOUT` becomes `OperationTimeout`. A name in UpperCamelCase,
-//! e.g. `variant-type Timeout`, enables it under that name.
+//! `doc-from-display` set on an error wins over its category, and a
+//! category's wins over its module.
 //!
 //! [Error]: tighterror::Error
 //! [wrapped-errors]: tighterror#wrapped-errors
