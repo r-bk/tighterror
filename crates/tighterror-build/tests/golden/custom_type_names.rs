@@ -243,6 +243,115 @@ impl core::cmp::PartialEq for IcError {
 
 }
 
+
+/// Error type of the General category.
+#[derive(Debug)]
+#[non_exhaustive]
+#[allow(clippy::enum_variant_names)]
+pub enum GeneralError {
+
+    /// Input file could not be open.
+    FailedToOpenFile,
+
+    /// Input file has invalid format.
+    BadInput,
+
+    /**
+ * This is an example for a long doc string.
+ *
+ * It continues on several lines. And can include Rust doc-string
+ * formatting [`String`].
+ */
+    LongDescription,
+}
+
+
+impl GeneralError {
+    /// Returns the error kind.
+    #[inline]
+    pub fn kind(&self) -> IcErrorKind {
+        match self {
+            Self::FailedToOpenFile => kind::FAILED_TO_OPEN_FILE,
+            Self::BadInput => kind::BAD_INPUT,
+            Self::LongDescription => kind::LONG_DESCRIPTION,
+        }
+
+    }
+
+
+    /// Returns the error category.
+    #[inline]
+    pub fn category(&self) -> IcErrorCategory {
+        category::GENERAL
+    }
+
+
+    /// Returns the error kind name.
+    #[inline]
+    pub fn name(&self) -> &'static str {
+        self.kind().name()
+    }
+
+}
+
+
+impl tighterror::Error for GeneralError {
+    type R = _p::R;
+    type Category = IcErrorCategory;
+    type Kind = IcErrorKind;
+
+    #[inline]
+    fn kind(&self) -> IcErrorKind {
+        self.kind()
+    }
+
+}
+
+
+impl core::fmt::Display for GeneralError {
+    #[inline]
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.pad(self.kind().display())
+    }
+
+}
+
+
+impl core::convert::From<GeneralError> for IcErrorKind {
+    #[inline]
+    fn from(e: GeneralError) -> Self {
+        e.kind()
+    }
+
+}
+
+
+impl core::convert::From<GeneralError> for IcError {
+    #[inline]
+    fn from(e: GeneralError) -> Self {
+        Self(e.kind())
+    }
+
+}
+
+
+impl<T> core::convert::From<GeneralError> for core::result::Result<T, GeneralError> {
+    #[inline]
+    fn from(e: GeneralError) -> Self {
+        Err(e)
+    }
+
+}
+
+
+impl<T> core::convert::From<GeneralError> for core::result::Result<T, IcError> {
+    #[inline]
+    fn from(e: GeneralError) -> Self {
+        Err(e.into())
+    }
+
+}
+
 mod _cn {
     pub const GENERAL: &str = "GENERAL";
     pub static A: [&str; 1] = [GENERAL];
@@ -439,6 +548,48 @@ mod test {
             format!("{}", IcError::from(BAD_INPUT)), "Input file has invalid format."
         );
         assert_eq!(format!("{}", IcError::from(LONG_DESCRIPTION)), "LONG_DESCRIPTION");
+    }
+
+
+    #[test]
+    fn test_category_types() {
+        assert_eq!(GeneralError::FailedToOpenFile.kind(), kind::FAILED_TO_OPEN_FILE);
+        assert_eq!(GeneralError::FailedToOpenFile.category(), category::GENERAL);
+        assert_eq!(GeneralError::FailedToOpenFile.name(), "FAILED_TO_OPEN_FILE");
+        assert_eq!(
+            IcErrorKind::from(GeneralError::FailedToOpenFile), kind::FAILED_TO_OPEN_FILE
+        );
+        assert_eq!(
+            IcError::from(GeneralError::FailedToOpenFile).kind(),
+            kind::FAILED_TO_OPEN_FILE
+        );
+        assert_eq!(GeneralError::BadInput.kind(), kind::BAD_INPUT);
+        assert_eq!(GeneralError::BadInput.category(), category::GENERAL);
+        assert_eq!(GeneralError::BadInput.name(), "BAD_INPUT");
+        assert_eq!(IcErrorKind::from(GeneralError::BadInput), kind::BAD_INPUT);
+        assert_eq!(IcError::from(GeneralError::BadInput).kind(), kind::BAD_INPUT);
+        assert_eq!(GeneralError::LongDescription.kind(), kind::LONG_DESCRIPTION);
+        assert_eq!(GeneralError::LongDescription.category(), category::GENERAL);
+        assert_eq!(GeneralError::LongDescription.name(), "LONG_DESCRIPTION");
+        assert_eq!(
+            IcErrorKind::from(GeneralError::LongDescription), kind::LONG_DESCRIPTION
+        );
+        assert_eq!(
+            IcError::from(GeneralError::LongDescription).kind(), kind::LONG_DESCRIPTION
+        );
+    }
+
+
+    #[test]
+    fn test_category_types_display() {
+        assert_eq!(
+            format!("{}", GeneralError::FailedToOpenFile),
+            "Input file could not be open."
+        );
+        assert_eq!(
+            format!("{}", GeneralError::BadInput), "Input file has invalid format."
+        );
+        assert_eq!(format!("{}", GeneralError::LongDescription), "LONG_DESCRIPTION");
     }
 
 }

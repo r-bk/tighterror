@@ -279,6 +279,106 @@ impl<T> core::convert::From<Error> for core::result::Result<T, Error> {
 
 impl core::error::Error for Error {}
 
+/// Error type of the General category.
+#[derive(Debug)]
+#[non_exhaustive]
+#[allow(clippy::enum_variant_names)]
+pub enum GeneralError {
+    BadFile,
+    BadArg,
+    IoError,
+}
+
+
+impl GeneralError {
+    /// Returns the error kind.
+    #[inline]
+    pub fn kind(&self) -> ErrorKind {
+        match self {
+            Self::BadFile => kind::BAD_FILE,
+            Self::BadArg => kind::BAD_ARG,
+            Self::IoError => kind::IO_ERROR,
+        }
+
+    }
+
+
+    /// Returns the error category.
+    #[inline]
+    pub fn category(&self) -> ErrorCategory {
+        category::GENERAL
+    }
+
+
+    /// Returns the error kind name.
+    #[inline]
+    pub fn name(&self) -> &'static str {
+        self.kind().name()
+    }
+
+}
+
+
+impl tighterror::Error for GeneralError {
+    type R = _p::R;
+    type Category = ErrorCategory;
+    type Kind = ErrorKind;
+
+    #[inline]
+    fn kind(&self) -> ErrorKind {
+        self.kind()
+    }
+
+}
+
+
+impl core::fmt::Display for GeneralError {
+    #[inline]
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.pad(self.kind().display())
+    }
+
+}
+
+
+impl core::convert::From<GeneralError> for ErrorKind {
+    #[inline]
+    fn from(e: GeneralError) -> Self {
+        e.kind()
+    }
+
+}
+
+
+impl core::convert::From<GeneralError> for Error {
+    #[inline]
+    fn from(e: GeneralError) -> Self {
+        Self(e.kind())
+    }
+
+}
+
+
+impl<T> core::convert::From<GeneralError> for core::result::Result<T, GeneralError> {
+    #[inline]
+    fn from(e: GeneralError) -> Self {
+        Err(e)
+    }
+
+}
+
+
+impl<T> core::convert::From<GeneralError> for core::result::Result<T, Error> {
+    #[inline]
+    fn from(e: GeneralError) -> Self {
+        Err(e.into())
+    }
+
+}
+
+
+impl core::error::Error for GeneralError {}
+
 mod _cn {
     pub const GENERAL: &str = "GENERAL";
     pub static A: [&str; 1] = [GENERAL];
@@ -397,6 +497,26 @@ mod test {
         assert_eq!(ErrorKind::from_value(BAD_FILE.value()).unwrap(), BAD_FILE);
         assert_eq!(ErrorKind::from_value(BAD_ARG.value()).unwrap(), BAD_ARG);
         assert_eq!(ErrorKind::from_value(IO_ERROR.value()).unwrap(), IO_ERROR);
+    }
+
+
+    #[test]
+    fn test_category_types() {
+        assert_eq!(GeneralError::BadFile.kind(), kind::BAD_FILE);
+        assert_eq!(GeneralError::BadFile.category(), category::GENERAL);
+        assert_eq!(GeneralError::BadFile.name(), "BAD_FILE");
+        assert_eq!(ErrorKind::from(GeneralError::BadFile), kind::BAD_FILE);
+        assert_eq!(Error::from(GeneralError::BadFile).kind(), kind::BAD_FILE);
+        assert_eq!(GeneralError::BadArg.kind(), kind::BAD_ARG);
+        assert_eq!(GeneralError::BadArg.category(), category::GENERAL);
+        assert_eq!(GeneralError::BadArg.name(), "BAD_ARG");
+        assert_eq!(ErrorKind::from(GeneralError::BadArg), kind::BAD_ARG);
+        assert_eq!(Error::from(GeneralError::BadArg).kind(), kind::BAD_ARG);
+        assert_eq!(GeneralError::IoError.kind(), kind::IO_ERROR);
+        assert_eq!(GeneralError::IoError.category(), category::GENERAL);
+        assert_eq!(GeneralError::IoError.name(), "IO_ERROR");
+        assert_eq!(ErrorKind::from(GeneralError::IoError), kind::IO_ERROR);
+        assert_eq!(Error::from(GeneralError::IoError).kind(), kind::IO_ERROR);
     }
 
 }

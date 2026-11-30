@@ -53,6 +53,13 @@ const CASES: &[Case] = &[
         separate_files: true,
         ..case("tests/multiple_modules/tighterror.kdl", "multiple_modules")
     },
+    Case {
+        separate_files: true,
+        ..build_case(
+            "tests/extra/category_types/tighterror.kdl",
+            "category_types",
+        )
+    },
     build_case("tests/extra/flat_kinds/tighterror.kdl", "flat_kinds.rs"),
     build_case(
         "tests/extra/full_width_categories/tighterror.kdl",

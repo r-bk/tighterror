@@ -2,6 +2,7 @@ spec { no-std #true }
 
 module errors {
     category General {
+        spec { category-type #true }
         error BAD_FILE
         error BAD_ARG
         error IO_ERROR
