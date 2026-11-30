@@ -23,7 +23,6 @@
 //! 1. [Concepts](#concepts)
 //!     * [Layout](#layout)
 //! 1. [Generated API](#generated-api)
-//!     * [Variant Types](#variant-types)
 //!     * [Wrapped Errors](#wrapped-errors)
 //! 1. [Motivation](#motivation)
 //!     * [Error as Trait Object](#error-as-trait-object)
@@ -290,58 +289,6 @@
 //! # }
 //! ```
 //!
-//! ## Variant Types
-//!
-//! There are many cases when a function has only a single error condition.
-//! Returning an `Error` from such function may be excessive because it causes
-//! a caller to handle a non-exhaustive list of errors (because an Error can
-//! contain any of the error kinds defined in a module).
-//!
-//! Enabling a *variant type* on such error causes creation of a dedicated
-//! error type (a ZST) to be used as the error type of the function.
-//! This way a caller of the function needs to handle a single error condition,
-//! making error handling simpler.
-//!
-//! Like *error kind*, *variant type* is convertible to `Error`, `ErrorKind`,
-//! and `Result<T, Error>`. Hence, it is seamless to propagate through layers
-//! of abstraction using the `?` operator.
-//!
-//! When at least one *variant type* is enabled *tighterror* creates a submodule
-//! `variant::types` that contains the variant types, or per-category modules
-//! with them when the `flat-kinds` module setting is disabled.
-//!
-//! ```kdl
-//! module errors {
-//!     category General {
-//!         error OPERATION_TIMEOUT {
-//!             spec { variant-type #true }
-//!         }
-//!     }
-//! }
-//! ```
-//!
-//! ```rust
-//! pub mod kind {
-//!     // Error kind constants defined here.
-//!     // ...
-//!     // pub const OPERATION_TIMEOUT: ErrorKind = ErrorKind::new(GENERAL, 1);
-//! }
-//!
-//! pub mod variant {
-//!     pub mod types {
-//!         // Variant types defined here.
-//!         #[non_exhaustive]
-//!         pub struct OperationTimeout;
-//!
-//!         // impl tighterror::VariantType for OperationTimeout  { /* ... */ }
-//!         // impl Debug for OperationTimeout { /* ... */ }
-//!         // impl Display for OperationTimeout { /* ... */ }
-//!         // impl OperationTimeout { /* ... */ }
-//!         // impl core::error::Error for OperationTimeout {}
-//!     }
-//! }
-//! ```
-//!
 //! ## Wrapped Errors
 //!
 //! A crate can wrap the *tighterror* of a crate it builds on in a category
@@ -386,9 +333,7 @@
 //! another crate, along with an implementation of [`Wraps`] for every
 //! wrapped kind type.
 //!
-//! The wrapped crate must export both types. A *variant type* of the wrapped
-//! crate converts through that crate's `Error`, as in
-//! `.map_err(text::errors::Error::from)?`.
+//! The wrapped crate must export both types.
 //!
 //! An error that reaches the module through another wrapping crate is in
 //! the category of that crate. So it is a different *error kind* than the
@@ -532,9 +477,6 @@ pub use location::*;
 
 mod repr;
 pub use repr::*;
-
-mod variant_type;
-pub use variant_type::*;
 
 mod wraps;
 pub use wraps::*;
