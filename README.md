@@ -41,6 +41,7 @@ _tighterror_ tries to achieve the following goals:
   - [x] multiple
   - [x] separate files
 - [x] Category error types
+  - [x] fields
 - [x] Wrapped errors of other crates
 - [x] Code generation
   - [x] in a build script
