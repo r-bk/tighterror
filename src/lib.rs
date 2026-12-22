@@ -148,8 +148,8 @@
 //!               │  cat  │      variant      │                      
 //! ```
 //!
-//! When there is only a single *error category* the number of *category* bits
-//! is 0.
+//! When there is only a single *error category*, numbered 0, the number of
+//! *category* bits is 0.
 //!
 //! A [wrapped](#wrapped-errors) category stores the whole value of a wrapped
 //! *error kind* as its variant. The variant bits are then at least the
@@ -162,8 +162,7 @@
 //! at 1. This lets the *error kind* be stored in a `NonZero` integer, e.g.,
 //! `NonZeroU8`, so that `Option<Error>` and `Result<(), Error>` take no more
 //! space than `Error`. Every category takes one variant more for it, which
-//! adds a variant bit when the number of errors in the largest category is a
-//! power of two.
+//! adds a variant bit when the largest error number is a power of two.
 //!
 //! By default *tighterror* chooses the smallest unsigned integer that is
 //! large enough to accommodate a required layout. Supported underlying
@@ -180,7 +179,17 @@
 //! defined by their origin crate. No assumption should be made about a named
 //! constant having any specific numeric value.
 //!
+//! A module keeps the numeric value of every *error kind* of its own when it
+//! sets the `variant-bits` [module setting][module-settings] and keeps the
+//! [numbers] of its categories and errors. A wrapped *error kind* keeps its
+//! value when the wrapped module keeps its own too. A crate may then store
+//! the values, or send them to another program.
+//!
+//! The number of *category* bits may still change with the categories. That
+//! moves no value, because they are the highest bits in use.
+//!
 //! [module-settings]: https://docs.rs/tighterror-build/latest/tighterror_build/#module-settings
+//! [numbers]: https://docs.rs/tighterror-build/latest/tighterror_build/#numbers
 //!
 //! # Generated API
 //!

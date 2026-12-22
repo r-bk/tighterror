@@ -41,7 +41,8 @@ pub trait Kind: Copy + Clone + Eq + PartialEq + Ord + PartialOrd + Debug + Displ
     /// Persisting the raw values, and/or using them between different invocations
     /// of a program (possibly compiled with another version of error's origin crate)
     /// may lead to bugs because the mapping between an error kind and its
-    /// underlying raw value may change.
+    /// underlying raw value may change, unless the origin module keeps it
+    /// (see [Layout](crate#layout)).
     fn value(&self) -> Self::R;
 
     /// Creates an error kind from a value of the underlying Rust type.
@@ -55,6 +56,7 @@ pub trait Kind: Copy + Clone + Eq + PartialEq + Ord + PartialOrd + Debug + Displ
     /// Persisting the raw values, and/or using them between different invocations
     /// of a program (possibly compiled with another version of error's origin crate)
     /// may lead to bugs because the mapping between an error kind and its
-    /// underlying raw value may change.
+    /// underlying raw value may change, unless the origin module keeps it
+    /// (see [Layout](crate#layout)).
     fn from_value(value: Self::R) -> Option<Self>;
 }
