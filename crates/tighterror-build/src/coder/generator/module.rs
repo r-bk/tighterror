@@ -133,6 +133,18 @@ impl<'a> ModuleGenerator<'a> {
             None => quote! { const _: () = assert!(KIND_BITS <= R::BITS as usize); },
         };
 
+        let variant_bits_check = match self.module.variant_bits {
+            Some(set) if wrapping => {
+                let msg = format!(
+                    "module `{}`: `variant-bits {set}` holds fewer bits than the wrapped error kinds need",
+                    self.module.name()
+                );
+                let set = Literal::usize_unsuffixed(set);
+                quote! { const _: () = assert!(VAR_BITS == #set, #msg); }
+            }
+            _ => TokenStream::default(),
+        };
+
         let var_bits_fn = if wrapping {
             quote! {
                 const fn var_bits(own: usize, wrapped: &[usize]) -> usize {
@@ -163,6 +175,7 @@ impl<'a> ModuleGenerator<'a> {
             ];
             #optional_tokens
             #kind_bits_check
+            #variant_bits_check
             const _: () = assert!(CAT_BITS <= usize::BITS as usize); // for casting to usize
             #var_bits_fn
         }

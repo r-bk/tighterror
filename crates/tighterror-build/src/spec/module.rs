@@ -33,6 +33,7 @@ pub struct ModuleSpec {
     pub flat_kinds: Option<bool>,
     /// The underlying type of the error kind
     pub repr: Option<ReprType>,
+    pub variant_bits: Option<usize>,
     /// Module categories
     pub categories: Vec<CategorySpec>,
 }

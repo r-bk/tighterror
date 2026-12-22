@@ -1034,3 +1034,33 @@ fn test_bad_numbers() {
     let s = "module errors {\n spec { category-type #true }\n category General {\n error A {\n field f type=u8 num=1\n }\n }\n}\n";
     assert_eq!(kind(s), BAD_OBJECT_ATTRIBUTE);
 }
+
+// Checks the values of the `variant-bits` module setting: an integer from 1
+// to 64, the bits of the widest underlying type.
+#[test]
+fn test_variant_bits() {
+    log_init();
+
+    // the widest and the narrowest are accepted
+    for bits in [1, 64] {
+        let s = with_module_spec(&format!("variant-bits {bits}"));
+        let m = &KdlParser::parse_str(&s).unwrap().modules[0];
+        assert_eq!(m.variant_bits, Some(bits));
+    }
+
+    // other values and types are rejected
+    for (value, kind_) in [
+        ("0", NUMBER_OUT_OF_RANGE),
+        ("65", NUMBER_OUT_OF_RANGE),
+        ("-1", NUMBER_OUT_OF_RANGE),
+        ("\"4\"", BAD_VALUE_TYPE),
+        ("4.0", BAD_VALUE_TYPE),
+    ] {
+        let s = with_module_spec(&format!("variant-bits {value}"));
+        assert_eq!(kind(&s), kind_, "variant-bits {value}");
+    }
+
+    // it is a module setting only
+    let s = in_category("spec { variant-bits 4 }", "error A");
+    assert_eq!(kind(&s), BAD_OBJECT_ATTRIBUTE);
+}
