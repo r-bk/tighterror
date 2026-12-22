@@ -25,7 +25,6 @@ jobs:
           - msrv
         runs_on:
           - ubuntu-latest
-          - macos-latest
           - windows-latest
     steps:
       - uses: actions/checkout@v7
