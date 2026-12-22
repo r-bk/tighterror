@@ -7,6 +7,40 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- set the number of a category or an error with `num`, so that removing
+  one no longer renumbers the ones after it. An unset number follows the
+  previous one, as the discriminants of a Rust enum do:
+
+  ```kdl
+  category Parser {
+      error BAD_TOKEN
+      error QUEUE_FULL num=3
+      error EMPTY
+  }
+  ```
+
+  `QUEUE_FULL` is 3 and `EMPTY` 4, whether or not an error 2 stands before
+  them. A number without an error or a category is rejected by
+  `from_value()`.
+
+- set the number of variant bits of a module with `variant-bits`, so that
+  new errors no longer change the values of the error kinds. A module that
+  sets it and keeps its numbers keeps the values of its own error kinds,
+  which `value()` returns:
+
+  ```kdl
+  module errors {
+      spec { variant-bits 8 }
+      category Parser {
+          error BAD_TOKEN
+      }
+  }
+  ```
+
 ## [0.0.25], [b-0.0.25], [c-0.0.25] - 2026-11-30
 
 A backward incompatible release that replaces variant types with category
