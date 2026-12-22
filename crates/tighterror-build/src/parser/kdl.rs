@@ -3,7 +3,7 @@ use crate::{
     parser::{helpers::*, kws::*},
     spec::{
         CategorySpec, ErrorSpec, FieldSpec, MainSpec, ModuleSpec, ReprType, Spec, WrappedSpec,
-        definitions::{FIRST_CATEGORY_NUMBER, FIRST_ERROR_NUMBER, MAX_NUMBER},
+        definitions::{FIRST_CATEGORY_NUMBER, FIRST_ERROR_NUMBER, MAX_NUMBER, MAX_VARIANT_BITS},
     },
 };
 use ::kdl::{KdlDocument, KdlEntry, KdlNode, KdlValue};
@@ -155,6 +155,9 @@ impl<'a> KdlParser<'a> {
                     DOC_FROM_DISPLAY => m.oes.doc_from_display = Some(self.boolean(key, sn, v)?),
                     CATEGORY_TYPE => m.category_type = Some(self.boolean(key, sn, v)?),
                     REPR => m.repr = Some(self.repr(key, sn, v)?),
+                    VARIANT_BITS => {
+                        m.variant_bits = Some(self.number_in(key, sn, v, 1, MAX_VARIANT_BITS)?)
+                    }
                     _ => return self.unknown_setting(MODULE, key, sn),
                 }
             }
@@ -630,22 +633,40 @@ impl<'a> KdlParser<'a> {
     }
 
     fn number(&self, key: &str, n: &KdlNode, v: &KdlValue, min: usize) -> Result<usize, TbError> {
-        self.number_at(key, v, min, &self.node_pos(n))
+        self.number_in(key, n, v, min, MAX_NUMBER)
+    }
+
+    fn number_in(
+        &self,
+        key: &str,
+        n: &KdlNode,
+        v: &KdlValue,
+        min: usize,
+        max: usize,
+    ) -> Result<usize, TbError> {
+        self.number_at(key, v, min, max, &self.node_pos(n))
     }
 
     fn number_entry(&self, key: &str, e: &KdlEntry, min: usize) -> Result<usize, TbError> {
-        self.number_at(key, e.value(), min, &self.entry_pos(e))
+        self.number_at(key, e.value(), min, MAX_NUMBER, &self.entry_pos(e))
     }
 
-    fn number_at(&self, key: &str, v: &KdlValue, min: usize, pos: &str) -> Result<usize, TbError> {
+    fn number_at(
+        &self,
+        key: &str,
+        v: &KdlValue,
+        min: usize,
+        max: usize,
+        pos: &str,
+    ) -> Result<usize, TbError> {
         let Some(i) = v.as_integer() else {
             error!("{pos}: `{key}` must be an integer: {v}");
             return BAD_VALUE_TYPE.into();
         };
         match usize::try_from(i) {
-            Ok(n) if (min..=MAX_NUMBER).contains(&n) => Ok(n),
+            Ok(n) if (min..=max).contains(&n) => Ok(n),
             _ => {
-                error!("{pos}: `{key}` must be from {min} to {MAX_NUMBER}: {i}");
+                error!("{pos}: `{key}` must be from {min} to {max}: {i}");
                 NUMBER_OUT_OF_RANGE.into()
             }
         }

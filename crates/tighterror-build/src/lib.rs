@@ -146,22 +146,23 @@
 //!
 //! ## Module Settings
 //!
-//! | Setting                | Type   | Default         | Description                                         |
-//! |------------------------|--------|-----------------|-----------------------------------------------------|
-//! | `doc`                  | string | none            | Doc comment of the module.                          |
-//! | `err-name`             | string | `Error`         | Name of the [Error] struct.                         |
-//! | `err-kind-name`        | string | `ErrorKind`     | Name of the [Kind] struct.                          |
-//! | `err-cat-name`         | string | `ErrorCategory` | Name of the [Category] struct.                      |
-//! | `err-doc`              | string | see below       | Doc comment of the [Error] struct.                  |
-//! | `err-kind-doc`         | string | see below       | Doc comment of the [Kind] struct.                   |
-//! | `err-cat-doc`          | string | see below       | Doc comment of the [Category] struct.               |
-//! | `error-trait`          | bool   | `#true`         | Implement `core::error::Error` for the error type.  |
-//! | `result-from-err`      | bool   | `#true`         | Implement `From<Error> for Result<T, Error>`.       |
-//! | `result-from-err-kind` | bool   | `#true`         | Implement `From<ErrorKind> for Result<T, Error>`.   |
-//! | `flat-kinds`           | bool   | `#true`         | Put all error kinds of the module in one namespace. |
-//! | `repr`                 | string | see below       | Underlying type of the [Kind] struct.               |
-//! | `doc-from-display`     | bool   | `#false`        | Default for the errors of the module.               |
-//! | `category-type`        | bool   | `#false`        | Default for the categories of the module.           |
+//! | Setting                | Type    | Default         | Description                                         |
+//! |------------------------|---------|-----------------|-----------------------------------------------------|
+//! | `doc`                  | string  | none            | Doc comment of the module.                          |
+//! | `err-name`             | string  | `Error`         | Name of the [Error] struct.                         |
+//! | `err-kind-name`        | string  | `ErrorKind`     | Name of the [Kind] struct.                          |
+//! | `err-cat-name`         | string  | `ErrorCategory` | Name of the [Category] struct.                      |
+//! | `err-doc`              | string  | see below       | Doc comment of the [Error] struct.                  |
+//! | `err-kind-doc`         | string  | see below       | Doc comment of the [Kind] struct.                   |
+//! | `err-cat-doc`          | string  | see below       | Doc comment of the [Category] struct.               |
+//! | `error-trait`          | bool    | `#true`         | Implement `core::error::Error` for the error type.  |
+//! | `result-from-err`      | bool    | `#true`         | Implement `From<Error> for Result<T, Error>`.       |
+//! | `result-from-err-kind` | bool    | `#true`         | Implement `From<ErrorKind> for Result<T, Error>`.   |
+//! | `flat-kinds`           | bool    | `#true`         | Put all error kinds of the module in one namespace. |
+//! | `repr`                 | string  | see below       | Underlying type of the [Kind] struct.               |
+//! | `variant-bits`         | integer | see below       | Number of variant bits of the [Kind] struct.        |
+//! | `doc-from-display`     | bool    | `#false`        | Default for the errors of the module.               |
+//! | `category-type`        | bool    | `#false`        | Default for the categories of the module.           |
 //!
 //! A [build script](#build-script) leaves the module `doc` out, because
 //! `include!` doesn't accept it. The documentation of the module goes on the
@@ -176,6 +177,13 @@
 //! generation fails when the kinds need more bits than it has. When the
 //! [wrapped][wrapped-errors] kinds make them too wide, the compilation
 //! fails instead.
+//!
+//! `variant-bits` is from 1 to 64. By default the variant bits are the ones
+//! that the largest error number needs, so a new error may widen them, which
+//! moves the kinds of every category but the one numbered 0 (see [Layout]).
+//! Set bits stay as the module gains errors, and the generation fails when
+//! an error number needs more than them. When the [wrapped][wrapped-errors]
+//! kinds need more, the compilation fails instead.
 //!
 //! With `flat-kinds`, the error kinds are `kind::NAME`, so their names are
 //! unique in the module. With `flat-kinds #false` they move to a module per
@@ -331,6 +339,12 @@
 //! rejects. The bits of the error kind follow the largest numbers, and the
 //! generated tables of names and texts have an entry for every number up to
 //! the largest, so holes take space.
+//!
+//! A module that sets `variant-bits` and keeps the numbers of its categories
+//! and errors keeps the value of every error kind, which `value()` returns,
+//! across versions of its crate. With `repr` set the type of the value stays
+//! too. A wrapped error kind keeps its value when the wrapped module keeps
+//! its own.
 //!
 //! [Error]: tighterror::Error
 //! [wrapped-errors]: tighterror#wrapped-errors

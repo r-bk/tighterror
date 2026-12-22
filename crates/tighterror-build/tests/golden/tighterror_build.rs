@@ -345,7 +345,8 @@ mod _n {
         pub(crate) const OUTPUT_PATH_NOT_DIRECTORY: &str = "OUTPUT_PATH_NOT_DIRECTORY";
         pub(crate) const OUT_DIR_NOT_SET: &str = "OUT_DIR_NOT_SET";
         pub(crate) const REPR_TOO_NARROW: &str = "REPR_TOO_NARROW";
-        pub static A: [&str; 12] = [
+        pub(crate) const VARIANT_BITS_TOO_NARROW: &str = "VARIANT_BITS_TOO_NARROW";
+        pub static A: [&str; 13] = [
             "",
             CATEGORY_REQUIRED,
             ERROR_REQUIRED,
@@ -358,6 +359,7 @@ mod _n {
             OUTPUT_PATH_NOT_DIRECTORY,
             OUT_DIR_NOT_SET,
             REPR_TOO_NARROW,
+            VARIANT_BITS_TOO_NARROW,
         ];
 
     }
@@ -423,7 +425,8 @@ mod _d {
         pub(crate) const OUTPUT_PATH_NOT_DIRECTORY: &str = "Output path is not a directory.";
         pub(crate) const OUT_DIR_NOT_SET: &str = "Environment variable OUT_DIR isn't set.";
         pub(crate) const REPR_TOO_NARROW: &str = "The underlying type has too few bits for the error kinds.";
-        pub static A: [&str; 12] = [
+        pub(crate) const VARIANT_BITS_TOO_NARROW: &str = "The variant bits are too few for the error numbers.";
+        pub static A: [&str; 13] = [
             "",
             CATEGORY_REQUIRED,
             ERROR_REQUIRED,
@@ -436,6 +439,7 @@ mod _d {
             OUTPUT_PATH_NOT_DIRECTORY,
             OUT_DIR_NOT_SET,
             REPR_TOO_NARROW,
+            VARIANT_BITS_TOO_NARROW,
         ];
 
     }
@@ -450,7 +454,7 @@ mod _p {
     pub type R = u8;
     pub const CAT_MAX: R = 1;
     pub const VAR_MASK: R = R::MAX >> (R::BITS as usize - VAR_BITS);
-    pub static VAR_MAXES: [R; 2] = [19, 11];
+    pub static VAR_MAXES: [R; 2] = [19, 12];
     pub const CAT_MASK: R = (R::MAX >> (R::BITS as usize - CAT_BITS)) << VAR_BITS;
     const _: () = assert!(KIND_BITS <= R::BITS as usize);
     const _: () = assert!(CAT_BITS <= usize::BITS as usize);
@@ -573,5 +577,8 @@ pub mod kind {
 
     /// The underlying type has too few bits for the error kinds.
     pub const REPR_TOO_NARROW: EK = EK::new(c::CODER, 11);
+
+    /// The variant bits are too few for the error numbers.
+    pub const VARIANT_BITS_TOO_NARROW: EK = EK::new(c::CODER, 12);
 }
 

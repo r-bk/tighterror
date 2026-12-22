@@ -35,7 +35,8 @@ impl Bits {
             None => ReprType::from_n_bits(n_kind_bits_lower_bound).inspect_err(|_| {
                 let ltn = ReprType::largest_type_name();
                 log::error!(
-                    "not enough bits in largest supported underlying type {ltn}: {n_kind_bits_lower_bound}"
+                    "module `{}`: `{ltn}` is the widest underlying type, but its error kinds need at least {n_kind_bits_lower_bound} bits",
+                    module.name()
                 );
             })?,
         };
@@ -72,12 +73,24 @@ fn calc_n_variant_bits_lower_bound(module: &ModuleSpec) -> Result<usize, TbError
         }
     };
 
-    match n {
+    let needed = match n {
         0 => {
             log::error!("at least one error must be defined");
-            ERROR_REQUIRED.into()
+            return ERROR_REQUIRED.into();
         }
-        n => calc_n_bits(n + 1, "variant numbers"),
+        n => calc_n_bits(n + 1, "variant numbers")?,
+    };
+
+    match module.variant_bits {
+        Some(set) if needed <= set => Ok(set),
+        Some(set) => {
+            log::error!(
+                "module `{}`: `variant-bits {set}` holds fewer bits than its largest error number {n} needs ({needed})",
+                module.name()
+            );
+            VARIANT_BITS_TOO_NARROW.into()
+        }
+        None => Ok(needed),
     }
 }
 

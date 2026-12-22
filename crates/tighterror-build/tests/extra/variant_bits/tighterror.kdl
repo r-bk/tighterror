@@ -1,0 +1,33 @@
+module errors {
+    spec {
+        doc-from-display #true
+        variant-bits 4
+    }
+    category Parser {
+        spec { doc "Parser errors." }
+        error BAD_TOKEN display="Decoded an invalid token."
+        error QUEUE_FULL display="The queue is full."
+    }
+    category Io {
+        spec { doc "I/O errors." }
+        error NOT_FOUND display="File not found."
+    }
+}
+
+module relay {
+    spec {
+        doc-from-display #true
+        variant-bits 8
+    }
+    category Text {
+        spec {
+            doc "Errors of the text crate."
+            wrap-error-type test_wrap_text::errors::Error
+            wrap-kind-type test_wrap_text::errors::ErrorKind
+        }
+    }
+    category Io {
+        spec { doc "I/O errors." }
+        error NOT_FOUND display="File not found."
+    }
+}

@@ -1,6 +1,6 @@
 use super::bits::Bits;
 use crate::{
-    errors::kind::REPR_TOO_NARROW,
+    errors::kind::{REPR_TOO_NARROW, TOO_MANY_BITS, VARIANT_BITS_TOO_NARROW},
     spec::{CategorySpec, ErrorSpec, ModuleSpec, ReprType, Spec, WrappedSpec},
 };
 
@@ -163,4 +163,31 @@ fn test_bits_of_numbers() {
     assert_eq!(bits.category, 0);
     assert_eq!(bits.variant_lower_bound, 8);
     assert_eq!(bits.repr_type, ReprType::U8);
+}
+
+// Checks `variant-bits`: it gives the variant bits when the largest error
+// number fits them, more than that number needs too, and fails the
+// generation when it doesn't fit. It simulates two categories of three
+// errors, which need two variant bits.
+#[test]
+fn test_set_variant_bits() {
+    let with_bits = |bits| ModuleSpec {
+        variant_bits: Some(bits),
+        ..module(&[3, 3], None)
+    };
+
+    // the set bits win, also above what the errors need
+    for set in [2, 5, 63] {
+        let bits = Bits::calculate(&Spec::default(), &with_bits(set)).expect("bits are calculated");
+        assert_eq!(bits.variant_lower_bound, set);
+        assert_eq!(bits.category, 1);
+    }
+
+    // fewer bits than the largest number needs fail the generation
+    let err = Bits::calculate(&Spec::default(), &with_bits(1)).unwrap_err();
+    assert_eq!(err.kind(), VARIANT_BITS_TOO_NARROW);
+
+    // the set bits and the category bits must fit the widest type
+    let err = Bits::calculate(&Spec::default(), &with_bits(64)).unwrap_err();
+    assert_eq!(err.kind(), TOO_MANY_BITS);
 }

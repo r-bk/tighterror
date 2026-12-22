@@ -23,3 +23,4 @@ pub const CATEGORY_TYPE_SUFFIX: &str = "Error";
 pub const FIRST_ERROR_NUMBER: usize = 1;
 pub const FIRST_CATEGORY_NUMBER: usize = 0;
 pub const MAX_NUMBER: usize = u16::MAX as usize;
+pub const MAX_VARIANT_BITS: usize = u64::BITS as usize;

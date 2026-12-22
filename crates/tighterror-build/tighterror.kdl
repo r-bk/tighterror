@@ -44,5 +44,6 @@ module errors {
         error OUTPUT_PATH_NOT_DIRECTORY display="Output path is not a directory."
         error OUT_DIR_NOT_SET display="Environment variable OUT_DIR isn't set."
         error REPR_TOO_NARROW display="The underlying type has too few bits for the error kinds."
+        error VARIANT_BITS_TOO_NARROW display="The variant bits are too few for the error numbers."
     }
 }
