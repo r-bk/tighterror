@@ -49,14 +49,37 @@ impl ModuleSpec {
         self.categories.iter().any(|c| c.wrapped.is_some())
     }
 
-    pub fn n_errors_in_largest_category_lower_bound(&self) -> Option<usize> {
+    pub fn error_number_max_lower_bound(&self) -> Option<usize> {
         self.categories
             .iter()
             .map(|c| match c.wrapped {
-                Some(_) => 1,
-                None => c.errors.len(),
+                Some(_) => FIRST_ERROR_NUMBER,
+                None => c.error_number_max(),
             })
             .max()
+    }
+
+    pub fn numbered_categories(&self) -> impl Iterator<Item = (usize, &CategorySpec)> {
+        let mut next = FIRST_CATEGORY_NUMBER;
+        self.categories.iter().map(move |c| {
+            let n = c.number.unwrap_or(next);
+            next = n + 1;
+            (n, c)
+        })
+    }
+
+    pub fn category_slots(&self) -> Vec<Option<&CategorySpec>> {
+        let mut slots = vec![None; self.category_max() + 1];
+        for (n, c) in self.numbered_categories() {
+            slots[n] = Some(c);
+        }
+        slots
+    }
+
+    pub fn has_error_holes(&self) -> bool {
+        self.categories
+            .iter()
+            .any(|c| c.wrapped.is_none() && c.has_error_holes())
     }
 
     pub fn err_doc(&self) -> &str {
@@ -108,7 +131,10 @@ impl ModuleSpec {
 
     pub fn category_max(&self) -> usize {
         debug_assert!(!self.categories.is_empty());
-        self.categories.len() - 1
+        self.numbered_categories()
+            .map(|(n, _)| n)
+            .max()
+            .unwrap_or(FIRST_CATEGORY_NUMBER)
     }
 
     pub fn result_from_err(&self) -> bool {

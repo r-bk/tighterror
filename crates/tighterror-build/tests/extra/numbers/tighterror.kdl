@@ -1,0 +1,44 @@
+module errors {
+    spec { doc-from-display #true }
+    category Parser {
+        spec { doc "Parser errors." }
+        error BAD_TOKEN display="Decoded an invalid token."
+        error QUEUE_FULL num=3 display="The queue is full."
+        error EMPTY display="The queue is empty."
+    }
+    category Io num=2 {
+        spec { doc "I/O errors." }
+        error NOT_FOUND num=2 display="File not found."
+    }
+}
+
+module single {
+    spec { doc-from-display #true }
+    category General {
+        spec { doc "General errors." }
+        error BAD_ARG display="Invalid argument."
+        error TIMEOUT num=3 display="Operation timed out."
+    }
+}
+
+module relay {
+    spec { doc-from-display #true }
+    category General {
+        spec { doc "General errors." }
+        error TIMEOUT display="Operation timed out."
+    }
+    category Text num=2 {
+        spec {
+            doc "Errors of the text crate."
+            wrap-error-type test_wrap_text::errors::Error
+            wrap-kind-type test_wrap_text::errors::ErrorKind
+        }
+    }
+    category Render {
+        spec {
+            doc "Errors of the render crate."
+            wrap-error-type test_wrap_render::errors::Error
+            wrap-kind-type test_wrap_render::errors::ErrorKind
+        }
+    }
+}

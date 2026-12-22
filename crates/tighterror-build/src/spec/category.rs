@@ -1,6 +1,9 @@
 use crate::{
     common::casing,
-    spec::{ErrorSpec, OverridableErrorSpec, definitions::CATEGORY_TYPE_SUFFIX},
+    spec::{
+        ErrorSpec, OverridableErrorSpec,
+        definitions::{CATEGORY_TYPE_SUFFIX, FIRST_ERROR_NUMBER},
+    },
 };
 use convert_case::Case::{Snake, UpperCamel, UpperSnake};
 
@@ -17,6 +20,7 @@ pub struct CategorySpec {
     pub category_type: Option<bool>,
     /// A custom name for the category type
     pub category_type_name: Option<String>,
+    pub number: Option<usize>,
 }
 
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -34,6 +38,23 @@ impl CategorySpec {
 
     pub fn module_name(&self) -> String {
         casing::convert_case(&self.name, UpperCamel, Snake)
+    }
+
+    pub fn numbered_errors(&self) -> impl Iterator<Item = (usize, &ErrorSpec)> {
+        let mut next = FIRST_ERROR_NUMBER;
+        self.errors.iter().map(move |e| {
+            let n = e.number.unwrap_or(next);
+            next = n + 1;
+            (n, e)
+        })
+    }
+
+    pub fn error_number_max(&self) -> usize {
+        self.numbered_errors().map(|(n, _)| n).max().unwrap_or(0)
+    }
+
+    pub fn has_error_holes(&self) -> bool {
+        self.error_number_max() != self.errors.len()
     }
 
     pub fn lifetimes(&self) -> Vec<String> {

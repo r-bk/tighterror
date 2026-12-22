@@ -104,6 +104,10 @@ const CASES: &[Case] = &[
     ),
     Case {
         separate_files: true,
+        ..build_case("tests/extra/numbers/tighterror.kdl", "numbers")
+    },
+    Case {
+        separate_files: true,
         ..build_case("tests/extra/wrap_app/tighterror.kdl", "wrap_app")
     },
     build_case("tests/extra/wrap_render/tighterror.kdl", "wrap_render.rs"),

@@ -3,11 +3,11 @@ use crate::{
     common::{casing, format_args},
     errors::{TbError, kind::*},
     parser::kws,
-    spec::{FieldSpec, ModuleSpec},
+    spec::{FieldSpec, ModuleSpec, definitions::MAX_NUMBER},
 };
 use convert_case::Case;
 use regex::Regex;
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 fn check_ident_chars(ident: &str, desc: &str, case: Case) -> Result<(), TbError> {
     let rgs = match case {
@@ -313,6 +313,24 @@ where
     I: IntoIterator<Item = &'a str>,
 {
     check_name_uniqueness("category", iter)
+}
+
+pub fn check_numbers<'a, I>(item_name: &str, iter: I) -> Result<(), TbError>
+where
+    I: IntoIterator<Item = (usize, &'a str)>,
+{
+    let mut owners = BTreeMap::new();
+    for (n, name) in iter {
+        if n > MAX_NUMBER {
+            log::error!("{item_name} `{name}` takes the number {n}, above {MAX_NUMBER}");
+            return NUMBER_OUT_OF_RANGE.into();
+        }
+        if let Some(other) = owners.insert(n, name) {
+            log::error!("{item_name} numbers must be unique: `{other}` and `{name}` take {n}");
+            return NON_UNIQUE_NUMBER.into();
+        }
+    }
+    Ok(())
 }
 
 pub fn check_module_error_name_uniqueness<'a, I>(iter: I) -> Result<(), TbError>

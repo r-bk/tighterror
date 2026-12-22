@@ -13,6 +13,7 @@ members = [
     "minimal_with_display",
     "multiple_categories",
     "multiple_modules_one_file",
+    "numbers",
     "wrap_app",
     "wrap_render",
     "wrap_text",

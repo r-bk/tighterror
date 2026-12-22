@@ -99,8 +99,9 @@
 //! first, at most once, and lists a setting at most once. The root `spec`
 //! node comes before the modules.
 //!
-//! An error may also give its `display` on its own line, as
-//! `display="..."`. When its `spec` gives one too, the `spec` one wins.
+//! An error may also give its `display` and its `num` on its own line,
+//! as `display="..."` and `num=3`, and a category its `num`. When its
+//! `spec` gives one too, the `spec` one wins.
 //!
 //! Unknown nodes and settings, and values of the wrong type, are rejected
 //! with the file, line and column of the offending node.
@@ -183,13 +184,14 @@
 //!
 //! ## Category Settings
 //!
-//! | Setting            | Type         | Default  | Description                             |
-//! |--------------------|--------------|----------|-----------------------------------------|
-//! | `doc`              | string       | none     | Doc comment of the category constant.   |
-//! | `doc-from-display` | bool         | `#false` | Default for the errors of the category. |
-//! | `category-type`    | bool or name | `#false` | Generate a category type, see below.    |
-//! | `wrap-error-type`  | string       | none     | Path of the wrapped [Error] struct.     |
-//! | `wrap-kind-type`   | string       | none     | Path of the wrapped [Kind] struct.      |
+//! | Setting            | Type         | Default       | Description                             |
+//! |--------------------|--------------|---------------|-----------------------------------------|
+//! | `doc`              | string       | none          | Doc comment of the category constant.   |
+//! | `doc-from-display` | bool         | `#false`      | Default for the errors of the category. |
+//! | `category-type`    | bool or name | `#false`      | Generate a category type, see below.    |
+//! | `wrap-error-type`  | string       | none          | Path of the wrapped [Error] struct.     |
+//! | `wrap-kind-type`   | string       | none          | Path of the wrapped [Kind] struct.      |
+//! | `num`              | integer      | see [numbers] | Number of the category.                 |
 //!
 //! A category that sets `wrap-error-type` and `wrap-kind-type`
 //! [wraps][wrapped-errors] the errors of another crate. It sets both, holds
@@ -276,20 +278,66 @@
 //!
 //! ## Error Settings
 //!
-//! | Setting            | Type   | Default  | Description                                         |
-//! |--------------------|--------|----------|-----------------------------------------------------|
-//! | `display`          | string | the name | The `Display` text of the error kind.               |
-//! | `doc`              | string | none     | Doc comment of the error kind constant.             |
-//! | `doc-from-display` | bool   | `#false` | Use a set `display` as the doc when `doc` is unset. |
-//! | `format`           | string | none     | The `Display` text of a variant with [fields].      |
+//! | Setting            | Type    | Default       | Description                                         |
+//! |--------------------|---------|---------------|-----------------------------------------------------|
+//! | `display`          | string  | the name      | The `Display` text of the error kind.               |
+//! | `doc`              | string  | none          | Doc comment of the error kind constant.             |
+//! | `doc-from-display` | bool    | `#false`      | Use a set `display` as the doc when `doc` is unset. |
+//! | `format`           | string  | none          | The `Display` text of a variant with [fields].      |
+//! | `num`              | integer | see [numbers] | Number of the error in its category.                |
 //!
 //! `doc-from-display` set on an error wins over its category, and a
 //! category's wins over its module.
+//!
+//! ## Numbers
+//!
+//! An error kind holds the number of its category and the number of its
+//! error in the category (see [Layout]). By default the categories of a
+//! module are numbered from 0 and the errors of a category from 1, in the
+//! order of the file. A `num` sets the number of a category or an error,
+//! and the ones after it follow it, as the discriminants of a Rust enum do:
+//!
+//! ```kdl
+//! module errors {
+//!     category Parser {
+//!         error BAD_TOKEN
+//!         error QUEUE_FULL num=3
+//!         error EMPTY
+//!     }
+//!     category Io num=2 {
+//!         error FILE_NOT_FOUND
+//!     }
+//! }
+//! ```
+//!
+//! Here `BAD_TOKEN` is 1, `QUEUE_FULL` 3 and `EMPTY` 4 in `Parser`, the
+//! category 0, and `FILE_NOT_FOUND` is 1 in `Io`, the category 2.
+//!
+//! Removing an error renumbers the errors after it, unless the next one sets
+//! the number it had: if an error 2 stood before `QUEUE_FULL`, `num=3`
+//! keeps `QUEUE_FULL` and `EMPTY` where they were.
+//!
+//! Never give a new error the number of a removed one, so that a stored value
+//! never changes its meaning. Add it at the end of its category, with a `num`
+//! above every number used so far. Without a `num` it takes the next number,
+//! even if a removed error had it.
+//!
+//! All of this holds for categories too.
+//!
+//! A category number is from 0 to 65535 and unique in its module, and an
+//! error number from 1 to 65535 and unique in its category.
+//!
+//! A number without a category or an error is a hole, which `from_value()`
+//! rejects. The bits of the error kind follow the largest numbers, and the
+//! generated tables of names and texts have an entry for every number up to
+//! the largest, so holes take space.
 //!
 //! [Error]: tighterror::Error
 //! [wrapped-errors]: tighterror#wrapped-errors
 //! [category-types]: tighterror#category-types
 //! [fields]: #fields
+//! [numbers]: #numbers
+//! [Layout]: tighterror#layout
 //! [separate-files]: CodegenOptions::separate_files
 //! [Kind]: tighterror::Kind
 //! [Category]: tighterror::Category

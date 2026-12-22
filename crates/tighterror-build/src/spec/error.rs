@@ -14,6 +14,7 @@ pub struct ErrorSpec {
     pub oes: OverridableErrorSpec,
     pub fields: Vec<FieldSpec>,
     pub format: Option<String>,
+    pub number: Option<usize>,
 }
 
 #[derive(Clone, Debug, Default, Eq, PartialEq)]

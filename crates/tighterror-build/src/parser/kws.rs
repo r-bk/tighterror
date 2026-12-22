@@ -25,8 +25,9 @@ pub const ERROR_TRAIT: &str = "error-trait";
 pub const REPR: &str = "repr";
 pub const WRAP_ERROR_TYPE: &str = "wrap-error-type";
 pub const WRAP_KIND_TYPE: &str = "wrap-kind-type";
+pub const NUM: &str = "num";
 
-pub const ALL_KWS: [&str; 26] = [
+pub const ALL_KWS: [&str; 27] = [
     SPEC,
     MODULE,
     CATEGORY,
@@ -53,6 +54,7 @@ pub const ALL_KWS: [&str; 26] = [
     REPR,
     WRAP_ERROR_TYPE,
     WRAP_KIND_TYPE,
+    NUM,
 ];
 
 #[inline]

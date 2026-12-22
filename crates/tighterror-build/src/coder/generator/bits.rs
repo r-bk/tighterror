@@ -16,8 +16,7 @@ pub struct Bits {
 
 impl Bits {
     pub fn calculate(_spec: &Spec, module: &ModuleSpec) -> Result<Self, TbError> {
-        let n_categories = module.categories.len();
-        let n_category_bits = calc_n_category_bits(n_categories)?;
+        let n_category_bits = calc_n_category_bits(module)?;
         let n_variant_bits_lower_bound = calc_n_variant_bits_lower_bound(module)?;
         assert!(n_variant_bits_lower_bound > 0);
 
@@ -53,19 +52,19 @@ impl Bits {
     }
 }
 
-fn calc_n_category_bits(n_categories: usize) -> Result<usize, TbError> {
-    match n_categories {
-        0 => {
-            log::error!("at least one category must be defined");
-            CATEGORY_REQUIRED.into()
-        }
-        1 => Ok(0),
-        n => calc_n_bits(n, "categories"),
+fn calc_n_category_bits(module: &ModuleSpec) -> Result<usize, TbError> {
+    if module.categories.is_empty() {
+        log::error!("at least one category must be defined");
+        return CATEGORY_REQUIRED.into();
+    }
+    match module.category_max() {
+        0 => Ok(0),
+        n => calc_n_bits(n + 1, "category numbers"),
     }
 }
 
 fn calc_n_variant_bits_lower_bound(module: &ModuleSpec) -> Result<usize, TbError> {
-    let n = match module.n_errors_in_largest_category_lower_bound() {
+    let n = match module.error_number_max_lower_bound() {
         Some(n) => n,
         None => {
             log::error!("at least one category must be defined");
@@ -78,7 +77,7 @@ fn calc_n_variant_bits_lower_bound(module: &ModuleSpec) -> Result<usize, TbError
             log::error!("at least one error must be defined");
             ERROR_REQUIRED.into()
         }
-        n => calc_n_bits(n + 1, "errors in largest category"),
+        n => calc_n_bits(n + 1, "variant numbers"),
     }
 }
 

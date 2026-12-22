@@ -1,7 +1,10 @@
 use crate::{
     errors::{TbError, kind::*},
     parser::{helpers::*, kws::*},
-    spec::{CategorySpec, ErrorSpec, FieldSpec, MainSpec, ModuleSpec, ReprType, Spec, WrappedSpec},
+    spec::{
+        CategorySpec, ErrorSpec, FieldSpec, MainSpec, ModuleSpec, ReprType, Spec, WrappedSpec,
+        definitions::{FIRST_CATEGORY_NUMBER, FIRST_ERROR_NUMBER, MAX_NUMBER},
+    },
 };
 use ::kdl::{KdlDocument, KdlEntry, KdlNode, KdlValue};
 use log::error;
@@ -192,6 +195,13 @@ impl<'a> KdlParser<'a> {
             n,
             check_category_name_uniqueness(m.categories.iter().map(|c| c.name.as_str())),
         )?;
+        self.at(
+            n,
+            check_numbers(
+                "category",
+                m.numbered_categories().map(|(n, c)| (n, c.name.as_str())),
+            ),
+        )?;
         let wrapped = || m.categories.iter().filter_map(|c| c.wrapped.as_ref());
         self.at(
             n,
@@ -206,12 +216,16 @@ impl<'a> KdlParser<'a> {
     }
 
     fn category(&self, n: &KdlNode) -> Result<CategorySpec, TbError> {
-        let (name, _) = self.name_arg(n, CATEGORY, &[])?;
+        let (name, props) = self.name_arg(n, CATEGORY, &[NUM])?;
         self.at(n, check_category_name(&name))?;
         let mut c = CategorySpec {
             name,
             ..Default::default()
         };
+
+        for p in props {
+            c.number = Some(self.number_entry(NUM, p, FIRST_CATEGORY_NUMBER)?);
+        }
 
         let (spec, children) = self.split_children(n, CATEGORY)?;
         let mut error_type = None;
@@ -238,6 +252,7 @@ impl<'a> KdlParser<'a> {
                     },
                     WRAP_ERROR_TYPE => error_type = Some(self.type_path(key, sn, v)?),
                     WRAP_KIND_TYPE => kind_type = Some(self.type_path(key, sn, v)?),
+                    NUM => c.number = Some(self.number(key, sn, v, FIRST_CATEGORY_NUMBER)?),
                     _ => return self.unknown_setting(CATEGORY, key, sn),
                 }
             }
@@ -299,12 +314,19 @@ impl<'a> KdlParser<'a> {
             n,
             check_error_name_uniqueness(c.errors.iter().map(|e| e.name.as_str())),
         )?;
+        self.at(
+            n,
+            check_numbers(
+                "error",
+                c.numbered_errors().map(|(n, e)| (n, e.name.as_str())),
+            ),
+        )?;
 
         Ok(c)
     }
 
     fn error(&self, n: &KdlNode) -> Result<ErrorSpec, TbError> {
-        let (name, props) = self.name_arg(n, ERROR, &[DISPLAY])?;
+        let (name, props) = self.name_arg(n, ERROR, &[DISPLAY, NUM])?;
         self.at(n, check_error_name(&name))?;
         let mut e = ErrorSpec {
             name,
@@ -312,7 +334,10 @@ impl<'a> KdlParser<'a> {
         };
 
         for p in props {
-            e.display = Some(self.string_entry(DISPLAY, p)?);
+            match p.name().map(|k| k.value()) {
+                Some(NUM) => e.number = Some(self.number_entry(NUM, p, FIRST_ERROR_NUMBER)?),
+                _ => e.display = Some(self.string_entry(DISPLAY, p)?),
+            }
         }
 
         let (spec, children) = self.split_children(n, ERROR)?;
@@ -323,6 +348,7 @@ impl<'a> KdlParser<'a> {
                     DOC => e.doc = Some(self.string(key, sn, v)?),
                     DOC_FROM_DISPLAY => e.oes.doc_from_display = Some(self.boolean(key, sn, v)?),
                     FORMAT => e.format = Some(self.string(key, sn, v)?),
+                    NUM => e.number = Some(self.number(key, sn, v, FIRST_ERROR_NUMBER)?),
                     _ => return self.unknown_setting(ERROR, key, sn),
                 }
             }
@@ -599,6 +625,28 @@ impl<'a> KdlParser<'a> {
                     self.entry_pos(e)
                 );
                 BAD_VALUE_TYPE.into()
+            }
+        }
+    }
+
+    fn number(&self, key: &str, n: &KdlNode, v: &KdlValue, min: usize) -> Result<usize, TbError> {
+        self.number_at(key, v, min, &self.node_pos(n))
+    }
+
+    fn number_entry(&self, key: &str, e: &KdlEntry, min: usize) -> Result<usize, TbError> {
+        self.number_at(key, e.value(), min, &self.entry_pos(e))
+    }
+
+    fn number_at(&self, key: &str, v: &KdlValue, min: usize, pos: &str) -> Result<usize, TbError> {
+        let Some(i) = v.as_integer() else {
+            error!("{pos}: `{key}` must be an integer: {v}");
+            return BAD_VALUE_TYPE.into();
+        };
+        match usize::try_from(i) {
+            Ok(n) if (min..=MAX_NUMBER).contains(&n) => Ok(n),
+            _ => {
+                error!("{pos}: `{key}` must be from {min} to {MAX_NUMBER}: {i}");
+                NUMBER_OUT_OF_RANGE.into()
             }
         }
     }

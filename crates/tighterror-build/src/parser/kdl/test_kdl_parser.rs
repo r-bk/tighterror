@@ -905,3 +905,132 @@ fn test_field_lifetimes() {
     assert_eq!(fields, [&["b"][..], &["a"], &["b"]]);
     assert_eq!(c.lifetimes(), ["a", "b"]);
 }
+
+// Checks the numbers of errors and categories: a number on the node's line
+// or in its spec, the spec one winning as for `display`, and the number
+// after the previous one when unset, as Rust enum discriminants take it.
+#[test]
+fn test_numbers() {
+    log_init();
+    let s = "
+module errors {
+    category Parser num=2 {
+        error BAD_TOKEN
+        error QUEUE_FULL num=5
+        error EMPTY
+        error FULL num=7 {
+            spec { num 3 }
+        }
+    }
+    category Io {
+        spec { num 4 }
+        error NOT_FOUND
+    }
+    category General {
+        error TIMEOUT num=2
+    }
+}
+";
+    let m = &KdlParser::parse_str(s).unwrap().modules[0];
+    let set = |c: &CategorySpec| c.errors.iter().map(|e| e.number).collect::<Vec<_>>();
+    let resolved = |c: &CategorySpec| c.numbered_errors().map(|(n, _)| n).collect::<Vec<_>>();
+
+    // the set numbers landed in their fields, the spec one winning
+    assert_eq!(m.categories[0].number, Some(2));
+    assert_eq!(m.categories[1].number, Some(4));
+    assert_eq!(m.categories[2].number, None);
+    assert_eq!(set(&m.categories[0]), [None, Some(5), None, Some(3)]);
+
+    // an unset number follows the previous one, the first error's is 1
+    assert_eq!(resolved(&m.categories[0]), [1, 5, 6, 3]);
+    assert_eq!(resolved(&m.categories[1]), [1]);
+    assert_eq!(resolved(&m.categories[2]), [2]);
+    let categories = m.numbered_categories().map(|(n, _)| n).collect::<Vec<_>>();
+    assert_eq!(categories, [2, 4, 5]);
+
+    // the first category's number is 0, and the largest numbers count
+    let s = "
+module errors {
+    category A { error A_ERR }
+    category B num=5 { error B_ERR }
+    category C { error C_ERR }
+}
+";
+    let m = &KdlParser::parse_str(s).unwrap().modules[0];
+    let categories = m.numbered_categories().map(|(n, _)| n).collect::<Vec<_>>();
+    assert_eq!(categories, [0, 5, 6]);
+    assert_eq!(m.category_max(), 6);
+    assert_eq!(m.category_slots().iter().filter(|c| c.is_none()).count(), 4);
+}
+
+// Checks the numbers that are rejected: out of range, of the wrong type,
+// shared by two errors of a category or two categories of a module, set
+// twice on a line, and set where no number applies.
+#[test]
+fn test_bad_numbers() {
+    log_init();
+
+    // an error number is from 1 to 65535, an integer
+    for (errors, kind_) in [
+        ("error A num=0", NUMBER_OUT_OF_RANGE),
+        ("error A num=-1", NUMBER_OUT_OF_RANGE),
+        ("error A num=65536", NUMBER_OUT_OF_RANGE),
+        ("error A num=\"1\"", BAD_VALUE_TYPE),
+        ("error A num=1.0", BAD_VALUE_TYPE),
+        ("error A { spec { num 0 } }", NUMBER_OUT_OF_RANGE),
+        ("error A { spec { num #true } }", BAD_VALUE_TYPE),
+    ] {
+        assert_eq!(kind(&in_category("", errors)), kind_, "{errors}");
+    }
+
+    // a category number is from 0 to 65535
+    for category in [
+        "category General num=-1 { error A }",
+        "category General num=65536 { error A }",
+        "category General { spec { num -1 }; error A }",
+    ] {
+        let s = format!("module errors {{\n {category}\n}}\n");
+        assert_eq!(kind(&s), NUMBER_OUT_OF_RANGE, "{category}");
+    }
+
+    // two errors of a category take the same number, set or following
+    for errors in [
+        "error A num=2\nerror B num=2",
+        "error A num=2\nerror B\nerror C num=3",
+        "error A\nerror B num=1",
+    ] {
+        assert_eq!(
+            kind(&in_category("", errors)),
+            NON_UNIQUE_NUMBER,
+            "{errors}"
+        );
+    }
+
+    // an unset number after 65535 is out of range
+    let errors = "error A num=65535\nerror B";
+    assert_eq!(kind(&in_category("", errors)), NUMBER_OUT_OF_RANGE);
+
+    // errors of different categories may share a number
+    let s = "module errors {\n category A { error A_ERR num=2 }\n category B { error B_ERR num=2 }\n}\n";
+    assert!(KdlParser::parse_str(s).is_ok());
+
+    // two categories of a module take the same number, set or following
+    for categories in [
+        "category A num=1 { error A_ERR }\ncategory B num=1 { error B_ERR }",
+        "category A { error A_ERR }\ncategory B num=0 { error B_ERR }",
+    ] {
+        let s = format!("module errors {{\n {categories}\n}}\n");
+        assert_eq!(kind(&s), NON_UNIQUE_NUMBER, "{categories}");
+    }
+
+    // a number repeats on a line, or goes on a node that takes none
+    assert_eq!(
+        kind(&in_category("", "error A num=1 num=2")),
+        BAD_OBJECT_ATTRIBUTE
+    );
+    let s = "module errors num=1 {\n category General { error A }\n}\n";
+    assert_eq!(kind(s), BAD_OBJECT_ATTRIBUTE);
+    assert_eq!(kind(&with_module_spec("num 1")), BAD_OBJECT_ATTRIBUTE);
+    let s = "module errors {\n spec { category-type #true }\n category General {\n error A {\n field f type=u8 num=1\n }\n }\n}\n";
+    assert_eq!(kind(s), BAD_OBJECT_ATTRIBUTE);
+}
