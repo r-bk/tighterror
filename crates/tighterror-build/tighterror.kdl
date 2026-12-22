@@ -28,6 +28,8 @@ module errors {
         error SPEC_FILE_NOT_FOUND display="Specification file couldn't be found."
         error NAME_COLLISION display="Collision of names between different items."
         error BAD_ENUM_VALUE display="Specification value is not one of the allowed values."
+        error NON_UNIQUE_NUMBER display="A number is not unique."
+        error NUMBER_OUT_OF_RANGE display="A number is out of its range."
     }
     category Coder {
         spec { doc "Coder errors category." }

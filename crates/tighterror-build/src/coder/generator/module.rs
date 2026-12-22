@@ -103,13 +103,15 @@ impl<'a> ModuleGenerator<'a> {
         } else {
             quote! { #n_variant_bits_lower_bound }
         };
-        let n_categories = Literal::usize_unsuffixed(self.module.categories.len());
+        let n_categories = self.n_category_slots_literal();
         let category_max = self
             .usize_to_repr_type_literal(self.module.category_max())
             .unwrap();
-        let variant_max =
-            |c: &CategorySpec| self.usize_to_repr_type_literal(c.errors.len()).unwrap();
-        let variant_maxes_iter = self.module.categories.iter().map(variant_max);
+        let variant_max = |c: Option<&CategorySpec>| {
+            let max = c.map_or(0, |c| c.error_number_max());
+            self.usize_to_repr_type_literal(max).unwrap()
+        };
+        let variant_maxes_iter = self.module.category_slots().into_iter().map(variant_max);
 
         let optional_tokens = if self.bits.category == 0 {
             quote! {}
@@ -179,12 +181,14 @@ impl<'a> ModuleGenerator<'a> {
     }
 
     fn private_category_names(&self) -> TokenStream {
-        let n_categories = Literal::usize_unsuffixed(self.module.categories.len());
-        let category_consts_iter = self
-            .module
-            .categories
-            .iter()
-            .map(|c| format_ident!("{}", c.ident_name()));
+        let n_categories = self.n_category_slots_literal();
+        let category_consts_iter = self.module.category_slots().into_iter().map(|c| match c {
+            Some(c) => {
+                let ident = format_ident!("{}", c.ident_name());
+                quote! { #ident }
+            }
+            None => quote! { "" },
+        });
         let mut tokens = TokenStream::default();
         for c in &self.module.categories {
             let ident_name = c.ident_name();
@@ -206,12 +210,8 @@ impl<'a> ModuleGenerator<'a> {
         let cat_iter = self
             .own_categories()
             .map(|c| self.private_category_error_names(c));
-        let cat_arr_iter = self
-            .module
-            .categories
-            .iter()
-            .map(|c| self.error_table_ref(c));
-        let n_categories = Literal::usize_unsuffixed(self.module.categories.len());
+        let cat_arr_iter = self.error_table_refs();
+        let n_categories = self.n_category_slots_literal();
         quote! {
             #(#cat_iter)*
             pub static A: [&[&str]; #n_categories] = [
@@ -230,7 +230,7 @@ impl<'a> ModuleGenerator<'a> {
             }
         });
         let arr_iter = self.error_table_entries(c);
-        let n_entries = Literal::usize_unsuffixed(c.errors.len() + 1);
+        let n_entries = Literal::usize_unsuffixed(c.error_number_max() + 1);
         quote! {
             pub(crate) mod #cat_mod_ident {
                 #(#const_iter);* ;
@@ -242,34 +242,35 @@ impl<'a> ModuleGenerator<'a> {
         }
     }
 
-    fn error_table_ref(&self, c: &CategorySpec) -> TokenStream {
-        if c.wrapped.is_some() {
-            quote! { &[] }
-        } else {
-            let cat_mod_ident = format_ident!("{}", c.module_name());
-            quote! { &#cat_mod_ident::A }
-        }
+    fn error_table_refs(&self) -> Vec<TokenStream> {
+        self.module
+            .category_slots()
+            .into_iter()
+            .map(|c| match c {
+                Some(c) if c.wrapped.is_none() => {
+                    let cat_mod_ident = format_ident!("{}", c.module_name());
+                    quote! { &#cat_mod_ident::A }
+                }
+                _ => quote! { &[] },
+            })
+            .collect()
     }
 
     fn error_table_entries(&self, c: &CategorySpec) -> Vec<TokenStream> {
-        std::iter::once(quote! { "" })
-            .chain(c.errors.iter().map(|e| {
-                let const_ident = format_ident!("{}", e.name);
-                quote! { #const_ident }
-            }))
-            .collect()
+        let mut entries = vec![quote! { "" }; c.error_number_max() + 1];
+        for (n, e) in c.numbered_errors() {
+            let const_ident = format_ident!("{}", e.name);
+            entries[n] = quote! { #const_ident };
+        }
+        entries
     }
 
     fn private_error_display(&self) -> TokenStream {
         let cat_iter = self
             .own_categories()
             .map(|c| self.private_category_error_display(c));
-        let cat_arr_iter = self
-            .module
-            .categories
-            .iter()
-            .map(|c| self.error_table_ref(c));
-        let n_categories = Literal::usize_unsuffixed(self.module.categories.len());
+        let cat_arr_iter = self.error_table_refs();
+        let n_categories = self.n_category_slots_literal();
         quote! {
             #(#cat_iter)*
             pub static A: [&[&str]; #n_categories] = [
@@ -295,7 +296,7 @@ impl<'a> ModuleGenerator<'a> {
             }
         });
         let arr_iter = self.error_table_entries(c);
-        let n_entries = Literal::usize_unsuffixed(c.errors.len() + 1);
+        let n_entries = Literal::usize_unsuffixed(c.error_number_max() + 1);
 
         let names_mod_import = if add_names_mod_import {
             quote! { use super::super::#error_names_mod; }
@@ -410,16 +411,26 @@ impl<'a> ModuleGenerator<'a> {
             quote! { (self.value() & #private_mod::CAT_MASK) >> #private_mod::VAR_BITS }
         };
 
+        let hole_check = if self.module.has_error_holes() {
+            quote! { && !#error_names_mod::A[cat as usize][variant as usize].is_empty() }
+        } else {
+            TokenStream::default()
+        };
         let own_from_value_tokens = quote! {
-            if cat #category_max_comparison #private_mod::CAT_MAX && variant != 0 && variant <= #private_mod::VAR_MAXES[cat as usize] {
+            if cat #category_max_comparison #private_mod::CAT_MAX && variant != 0 && variant <= #private_mod::VAR_MAXES[cat as usize] #hole_check {
                 core::num::NonZero::new(value).map(Self)
             } else {
                 None
             }
         };
+        let single_hole_check = if self.module.has_error_holes() {
+            quote! { && !#error_names_mod::A[0][value as usize].is_empty() }
+        } else {
+            TokenStream::default()
+        };
         let from_value_tokens = if self.bits.category == 0 {
             quote! {
-                if value <= #private_mod::VAR_MAXES[0] {
+                if value <= #private_mod::VAR_MAXES[0] #single_hole_check {
                     core::num::NonZero::new(value).map(Self)
                 } else {
                     None
@@ -1043,9 +1054,9 @@ impl<'a> ModuleGenerator<'a> {
 
     fn error_kind_category_constants_tokens(&self, c: &CategorySpec) -> TokenStream {
         let mut tokens = TokenStream::default();
-        for (i, e) in c.errors.iter().enumerate() {
+        for (n, e) in c.numbered_errors() {
             let cat_ident = format_ident!("{}", c.ident_name());
-            let err_value = self.usize_to_repr_type_literal(i + 1).unwrap();
+            let err_value = self.usize_to_repr_type_literal(n).unwrap();
             let err_ident = format_ident!("{}", e.name);
             let err_doc = doc_tokens(self.module.err_kind_const_doc(c, e));
             tokens = quote! {
@@ -1061,8 +1072,8 @@ impl<'a> ModuleGenerator<'a> {
     fn category_constants_tokens(&self) -> TokenStream {
         let err_cat_name = self.err_cat_name_ident();
         let mut tokens = quote! {};
-        for (i, c) in self.module.categories.iter().enumerate() {
-            let cat_value = self.usize_to_repr_type_literal(i).unwrap();
+        for (n, c) in self.module.numbered_categories() {
+            let cat_value = self.usize_to_repr_type_literal(n).unwrap();
             let cat_name_upper_snake = format_ident!("{}", c.ident_name());
             let const_doc = doc_tokens(self.module.cat_const_doc(c));
             let single = quote! {
@@ -1112,6 +1123,7 @@ impl<'a> ModuleGenerator<'a> {
         let ut_err_kind_value_uniqueness = self.ut_err_kind_value_uniqueness();
         let ut_err_kind_category = self.ut_err_kind_category();
         let ut_err_kind_from_value = self.ut_err_kind_from_value();
+        let ut_err_kind_holes = self.ut_err_kind_holes();
         let ut_err_display = self.ut_err_display();
         let ut_category_types = self.ut_category_types();
         let ut_category_types_display = self.ut_category_types_display();
@@ -1127,6 +1139,7 @@ impl<'a> ModuleGenerator<'a> {
             #ut_err_kind_value_uniqueness
             #ut_err_kind_category
             #ut_err_kind_from_value
+            #ut_err_kind_holes
             #ut_err_display
             #ut_category_types
             #ut_category_types_display
@@ -1198,7 +1211,7 @@ impl<'a> ModuleGenerator<'a> {
         let categories_mod = categories_mod_ident();
         let cat_arr = self.ut_cat_arr();
         let n_categories = Literal::usize_unsuffixed(self.module.categories.len());
-        let category_max = Literal::usize_unsuffixed(self.module.categories.len() - 1);
+        let category_max = Literal::usize_unsuffixed(self.module.category_max());
         let comparison = self.category_max_comparison();
         quote! {
             #[test]
@@ -1352,6 +1365,60 @@ impl<'a> ModuleGenerator<'a> {
             fn test_err_kind_from_value() {
                 #use_kinds
                 #(#iter)*
+            }
+        }
+    }
+
+    fn ut_err_kind_holes(&self) -> TokenStream {
+        let has_category_holes = self.module.category_max() + 1 != self.module.categories.len();
+        if !has_category_holes && !self.module.has_error_holes() {
+            return TokenStream::default();
+        }
+        let err_kind_name = self.err_kind_name_ident();
+        let err_cat_name = self.err_cat_name_ident();
+        let private_mod = private_mod_ident();
+        let categories_mod = categories_mod_ident();
+        let cat_numbers_iter = self
+            .module
+            .numbered_categories()
+            .map(|(n, _)| self.usize_to_repr_type_literal(n).unwrap());
+        let n_categories = self.n_categories_literal();
+        let category_holes = if has_category_holes {
+            quote! {
+                let numbers: [#private_mod::R; #n_categories] = [#(#cat_numbers_iter),*];
+                for c in 0..=#private_mod::CAT_MAX {
+                    if !numbers.contains(&c) {
+                        let value = c << #private_mod::VAR_BITS | 1;
+                        assert!(#err_kind_name::from_value(value).is_none());
+                    }
+                }
+            }
+        } else {
+            TokenStream::default()
+        };
+        let error_holes_iter = self
+            .own_categories()
+            .filter(|c| c.has_error_holes())
+            .map(|c| {
+                let cat_ident = format_ident!("{}", c.ident_name());
+                let n_errors = Literal::usize_unsuffixed(c.errors.len());
+                let numbers_iter = c
+                    .numbered_errors()
+                    .map(|(n, _)| self.usize_to_repr_type_literal(n).unwrap());
+                quote! {
+                    let numbers: [#private_mod::R; #n_errors] = [#(#numbers_iter),*];
+                    let cat: #err_cat_name = #categories_mod::#cat_ident;
+                    for v in 1..=#private_mod::VAR_MAXES[cat.0 as usize] {
+                        let value = #err_kind_name::new(cat, v).value();
+                        assert_eq!(#err_kind_name::from_value(value).is_some(), numbers.contains(&v));
+                    }
+                }
+            });
+        quote! {
+            #[test]
+            fn test_err_kind_holes() {
+                #category_holes
+                #(#error_holes_iter)*
             }
         }
     }
@@ -1517,6 +1584,10 @@ impl<'a> ModuleGenerator<'a> {
                 #err_ident
             }
         }
+    }
+
+    fn n_category_slots_literal(&self) -> Literal {
+        Literal::usize_unsuffixed(self.module.category_max() + 1)
     }
 
     fn n_categories_literal(&self) -> Literal {

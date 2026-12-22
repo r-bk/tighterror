@@ -130,3 +130,37 @@ fn test_wrapping_module() {
     let err = Bits::calculate(&spec, &wrapping_module(129, Some(ReprType::U8))).unwrap_err();
     assert_eq!(err.kind(), REPR_TOO_NARROW);
 }
+
+// Checks that the bits follow the largest numbers, not the counts. It
+// simulates a module whose only category is numbered 4 and whose only error
+// is numbered 8, a module that only wraps, from a category numbered 200 on,
+// and a module whose only category is numbered 0.
+#[test]
+fn test_bits_of_numbers() {
+    let mut m = module(&[1], None);
+    m.categories[0].number = Some(4);
+    m.categories[0].errors[0].number = Some(8);
+    let bits = Bits::calculate(&Spec::default(), &m).expect("bits are calculated");
+
+    // the largest numbers, not the counts, give the bits
+    assert_eq!(bits.category, 3);
+    assert_eq!(bits.variant_lower_bound, 4);
+    assert_eq!(bits.repr_type, ReprType::U8);
+
+    // two categories that only wrap, the first numbered 200, need a u16 for
+    // the variant bit next to their 8 category bits
+    let mut m = wrapping_module(2, None);
+    m.categories[0].number = Some(200);
+    let bits = Bits::calculate(&Spec::default(), &m).expect("bits are calculated");
+    assert_eq!(bits.category, 8);
+    assert_eq!(bits.variant_lower_bound, 1);
+    assert_eq!(bits.repr_type, ReprType::U16);
+
+    // a category numbered 0 alone takes no category bits
+    let mut m = module(&[1], None);
+    m.categories[0].errors[0].number = Some(255);
+    let bits = Bits::calculate(&Spec::default(), &m).expect("bits are calculated");
+    assert_eq!(bits.category, 0);
+    assert_eq!(bits.variant_lower_bound, 8);
+    assert_eq!(bits.repr_type, ReprType::U8);
+}

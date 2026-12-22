@@ -306,7 +306,9 @@ mod _n {
         pub(crate) const SPEC_FILE_NOT_FOUND: &str = "SPEC_FILE_NOT_FOUND";
         pub(crate) const NAME_COLLISION: &str = "NAME_COLLISION";
         pub(crate) const BAD_ENUM_VALUE: &str = "BAD_ENUM_VALUE";
-        pub static A: [&str; 18] = [
+        pub(crate) const NON_UNIQUE_NUMBER: &str = "NON_UNIQUE_NUMBER";
+        pub(crate) const NUMBER_OUT_OF_RANGE: &str = "NUMBER_OUT_OF_RANGE";
+        pub static A: [&str; 20] = [
             "",
             BAD_IDENTIFIER_CHARACTERS,
             BAD_IDENTIFIER_CASE,
@@ -325,6 +327,8 @@ mod _n {
             SPEC_FILE_NOT_FOUND,
             NAME_COLLISION,
             BAD_ENUM_VALUE,
+            NON_UNIQUE_NUMBER,
+            NUMBER_OUT_OF_RANGE,
         ];
 
     }
@@ -380,7 +384,9 @@ mod _d {
         pub(crate) const SPEC_FILE_NOT_FOUND: &str = "Specification file couldn't be found.";
         pub(crate) const NAME_COLLISION: &str = "Collision of names between different items.";
         pub(crate) const BAD_ENUM_VALUE: &str = "Specification value is not one of the allowed values.";
-        pub static A: [&str; 18] = [
+        pub(crate) const NON_UNIQUE_NUMBER: &str = "A number is not unique.";
+        pub(crate) const NUMBER_OUT_OF_RANGE: &str = "A number is out of its range.";
+        pub static A: [&str; 20] = [
             "",
             BAD_IDENTIFIER_CHARACTERS,
             BAD_IDENTIFIER_CASE,
@@ -399,6 +405,8 @@ mod _d {
             SPEC_FILE_NOT_FOUND,
             NAME_COLLISION,
             BAD_ENUM_VALUE,
+            NON_UNIQUE_NUMBER,
+            NUMBER_OUT_OF_RANGE,
         ];
 
     }
@@ -442,7 +450,7 @@ mod _p {
     pub type R = u8;
     pub const CAT_MAX: R = 1;
     pub const VAR_MASK: R = R::MAX >> (R::BITS as usize - VAR_BITS);
-    pub static VAR_MAXES: [R; 2] = [17, 11];
+    pub static VAR_MAXES: [R; 2] = [19, 11];
     pub const CAT_MASK: R = (R::MAX >> (R::BITS as usize - CAT_BITS)) << VAR_BITS;
     const _: () = assert!(KIND_BITS <= R::BITS as usize);
     const _: () = assert!(CAT_BITS <= usize::BITS as usize);
@@ -526,6 +534,12 @@ pub mod kind {
 
     /// Specification value is not one of the allowed values.
     pub const BAD_ENUM_VALUE: EK = EK::new(c::PARSER, 17);
+
+    /// A number is not unique.
+    pub const NON_UNIQUE_NUMBER: EK = EK::new(c::PARSER, 18);
+
+    /// A number is out of its range.
+    pub const NUMBER_OUT_OF_RANGE: EK = EK::new(c::PARSER, 19);
 
     /// At least one category must be defined.
     pub const CATEGORY_REQUIRED: EK = EK::new(c::CODER, 1);
