@@ -45,10 +45,10 @@ fn repr_type(sizes: &[usize], repr: Option<ReprType>) -> ReprType {
 fn test_variant_bits() {
     for k in 1..=16 {
         // the errors and the unused variant 0 fill k bits
-        assert_eq!(bits(&[(1 << k) - 1], None).variant, k);
+        assert_eq!(bits(&[(1 << k) - 1], None).variant_lower_bound, k);
 
         // one error more needs one bit more
-        assert_eq!(bits(&[1 << k], None).variant, k + 1);
+        assert_eq!(bits(&[1 << k], None).variant_lower_bound, k + 1);
     }
 }
 
