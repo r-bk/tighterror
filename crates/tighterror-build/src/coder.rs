@@ -30,6 +30,8 @@ pub use options::*;
 mod test_build_script;
 #[cfg(test)]
 mod test_golden;
+#[cfg(test)]
+mod test_update;
 
 const TMP_FILE_PFX: &str = "tighterror.";
 const TMP_FILE_SFX: &str = ".rs";
@@ -192,7 +194,7 @@ fn read_code(path: &Path) -> Result<String, TbError> {
     let mut data = String::with_capacity(4096);
     file.read_to_string(&mut data).map_err(|e| {
         error!("failed to read the output file {:?}: {e}", path);
-        TbError::from(FAILED_TO_WRITE_OUTPUT_FILE)
+        TbError::from(FAILED_TO_READ_OUTPUT_FILE)
     })?;
 
     Ok(data)
