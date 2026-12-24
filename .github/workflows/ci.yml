@@ -88,6 +88,7 @@ jobs:
         working-directory: crates/tighterror-build/tests/extra
       - name: extra-tests check without rustfmt
         run: cargo check --workspace --all-features --all-targets
+        working-directory: crates/tighterror-build/tests/extra
 
   common-ci:
     runs-on: ubuntu-latest
