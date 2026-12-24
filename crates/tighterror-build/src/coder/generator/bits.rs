@@ -7,8 +7,8 @@ use crate::{
 pub struct Bits {
     /// number of category bits
     pub category: usize,
-    /// number of variant bits
-    pub variant: usize,
+    /// lower bound of the number of variant bits
+    pub variant_lower_bound: usize,
     /// the representation type (calculated or forced), or the narrowest one
     /// for the module's own kinds when it wraps the kinds of another crate
     pub repr_type: ReprType,
@@ -18,36 +18,36 @@ impl Bits {
     pub fn calculate(_spec: &Spec, module: &ModuleSpec) -> Result<Self, TbError> {
         let n_categories = module.categories.len();
         let n_category_bits = calc_n_category_bits(n_categories)?;
-        let n_variant_bits = calc_n_variant_bits(module)?;
-        assert!(n_variant_bits > 0 || module.has_wrapped_categories());
+        let n_variant_bits_lower_bound = calc_n_variant_bits_lower_bound(module)?;
+        assert!(n_variant_bits_lower_bound > 0 || module.has_wrapped_categories());
 
-        let n_kind_bits = n_category_bits + n_variant_bits;
+        let n_kind_bits_lower_bound = n_category_bits + n_variant_bits_lower_bound;
         let repr_type = match module.repr {
-            Some(r) if n_kind_bits <= r.bits() => r,
+            Some(r) if n_kind_bits_lower_bound <= r.bits() => r,
             Some(r) => {
                 log::error!(
-                    "module `{}`: `repr {}` holds {} bits, but its error kinds need {n_kind_bits}",
+                    "module `{}`: `repr {}` holds {} bits, but its error kinds need {n_kind_bits_lower_bound}",
                     module.name(),
                     r.name(),
                     r.bits()
                 );
                 return REPR_TOO_NARROW.into();
             }
-            None => ReprType::from_n_bits(n_kind_bits).inspect_err(|_| {
+            None => ReprType::from_n_bits(n_kind_bits_lower_bound).inspect_err(|_| {
                 let ltn = ReprType::largest_type_name();
                 log::error!(
-                    "not enough bits in largest supported underlying type {ltn}: {n_kind_bits}"
+                    "not enough bits in largest supported underlying type {ltn}: {n_kind_bits_lower_bound}"
                 );
             })?,
         };
 
         assert!(n_category_bits < repr_type.bits());
-        assert!(n_variant_bits <= repr_type.bits());
-        assert!(n_kind_bits <= repr_type.bits());
+        assert!(n_variant_bits_lower_bound <= repr_type.bits());
+        assert!(n_kind_bits_lower_bound <= repr_type.bits());
 
         Ok(Bits {
             category: n_category_bits,
-            variant: n_variant_bits,
+            variant_lower_bound: n_variant_bits_lower_bound,
             repr_type,
         })
     }
@@ -64,8 +64,8 @@ fn calc_n_category_bits(n_categories: usize) -> Result<usize, TbError> {
     }
 }
 
-fn calc_n_variant_bits(module: &ModuleSpec) -> Result<usize, TbError> {
-    let n = match module.n_errors_in_largest_category() {
+fn calc_n_variant_bits_lower_bound(module: &ModuleSpec) -> Result<usize, TbError> {
+    let n = match module.n_errors_in_largest_category_lower_bound() {
         Some(n) => n,
         None => {
             log::error!("at least one category must be defined");

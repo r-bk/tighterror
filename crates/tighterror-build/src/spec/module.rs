@@ -49,7 +49,7 @@ impl ModuleSpec {
         self.categories.iter().any(|c| c.wrapped.is_some())
     }
 
-    pub fn n_errors_in_largest_category(&self) -> Option<usize> {
+    pub fn n_errors_in_largest_category_lower_bound(&self) -> Option<usize> {
         self.categories.iter().map(|c| c.errors.len()).max()
     }
 

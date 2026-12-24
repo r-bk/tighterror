@@ -96,12 +96,12 @@ impl<'a> ModuleGenerator<'a> {
             quote! { #ident }
         };
         let n_category_bits = Literal::usize_unsuffixed(self.bits.category);
-        let n_variant_bits = Literal::usize_unsuffixed(self.bits.variant);
+        let n_variant_bits_lower_bound = Literal::usize_unsuffixed(self.bits.variant_lower_bound);
         let var_bits = if wrapping {
             let err_kind_name = self.err_kind_name_ident();
-            quote! { var_bits(#n_variant_bits, &super::#err_kind_name::WRAPPED_BITS) }
+            quote! { var_bits(#n_variant_bits_lower_bound, &super::#err_kind_name::WRAPPED_BITS) }
         } else {
-            quote! { #n_variant_bits }
+            quote! { #n_variant_bits_lower_bound }
         };
         let n_categories = Literal::usize_unsuffixed(self.module.categories.len());
         let category_max = self
