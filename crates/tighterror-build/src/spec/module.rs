@@ -50,7 +50,13 @@ impl ModuleSpec {
     }
 
     pub fn n_errors_in_largest_category_lower_bound(&self) -> Option<usize> {
-        self.categories.iter().map(|c| c.errors.len()).max()
+        self.categories
+            .iter()
+            .map(|c| match c.wrapped {
+                Some(_) => 1,
+                None => c.errors.len(),
+            })
+            .max()
     }
 
     pub fn err_doc(&self) -> &str {

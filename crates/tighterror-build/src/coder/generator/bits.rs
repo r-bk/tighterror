@@ -19,14 +19,14 @@ impl Bits {
         let n_categories = module.categories.len();
         let n_category_bits = calc_n_category_bits(n_categories)?;
         let n_variant_bits_lower_bound = calc_n_variant_bits_lower_bound(module)?;
-        assert!(n_variant_bits_lower_bound > 0 || module.has_wrapped_categories());
+        assert!(n_variant_bits_lower_bound > 0);
 
         let n_kind_bits_lower_bound = n_category_bits + n_variant_bits_lower_bound;
         let repr_type = match module.repr {
             Some(r) if n_kind_bits_lower_bound <= r.bits() => r,
             Some(r) => {
                 log::error!(
-                    "module `{}`: `repr {}` holds {} bits, but its error kinds need {n_kind_bits_lower_bound}",
+                    "module `{}`: `repr {}` holds {} bits, but its error kinds need at least {n_kind_bits_lower_bound}",
                     module.name(),
                     r.name(),
                     r.bits()
@@ -74,7 +74,6 @@ fn calc_n_variant_bits_lower_bound(module: &ModuleSpec) -> Result<usize, TbError
     };
 
     match n {
-        0 if module.has_wrapped_categories() => Ok(0),
         0 => {
             log::error!("at least one error must be defined");
             ERROR_REQUIRED.into()
