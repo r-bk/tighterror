@@ -428,7 +428,7 @@ mod _d {
 
 mod _p {
     pub const CAT_BITS: usize = 1;
-    pub const VAR_BITS: usize = var_bits(0, &super::ErrorKind::WRAPPED_BITS);
+    pub const VAR_BITS: usize = var_bits(1, &super::ErrorKind::WRAPPED_BITS);
     pub const KIND_BITS: usize = CAT_BITS + VAR_BITS;
     pub type R = <tighterror::Bits<KIND_BITS> as tighterror::Repr>::R;
     pub const CAT_MAX: R = 1;

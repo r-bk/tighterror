@@ -1,7 +1,7 @@
 use super::bits::Bits;
 use crate::{
     errors::kind::REPR_TOO_NARROW,
-    spec::{CategorySpec, ErrorSpec, ModuleSpec, ReprType, Spec},
+    spec::{CategorySpec, ErrorSpec, ModuleSpec, ReprType, Spec, WrappedSpec},
 };
 
 // A module with a category per entry of `sizes`, each with that many errors,
@@ -27,6 +27,18 @@ fn module(sizes: &[usize], repr: Option<ReprType>) -> ModuleSpec {
         categories,
         ..Default::default()
     }
+}
+
+// A module of `n` categories that all wrap the errors of other crates.
+fn wrapping_module(n: usize, repr: Option<ReprType>) -> ModuleSpec {
+    let mut m = module(&vec![0; n], repr);
+    for c in &mut m.categories {
+        c.wrapped = Some(WrappedSpec {
+            error_type: format!("{}Error", c.name),
+            kind_type: format!("{}Kind", c.name),
+        });
+    }
+    m
 }
 
 fn bits(sizes: &[usize], repr: Option<ReprType>) -> Bits {
@@ -92,5 +104,29 @@ fn test_full_category() {
 fn test_repr_too_narrow() {
     let module = module(&[256], Some(ReprType::U8));
     let err = Bits::calculate(&Spec::default(), &module).unwrap_err();
+    assert_eq!(err.kind(), REPR_TOO_NARROW);
+}
+
+// Checks that a module that only wraps the errors of other crates counts one
+// variant bit, the fewest that a wrapped kind takes. It simulates a module of
+// two such categories, and one of 129, whose category bits alone fill a u8.
+#[test]
+fn test_wrapping_module() {
+    let spec = Spec::default();
+
+    // two categories take one bit, next to the variant bit
+    let bits = Bits::calculate(&spec, &wrapping_module(2, None)).expect("bits are calculated");
+    assert_eq!(bits.category, 1);
+    assert_eq!(bits.variant_lower_bound, 1);
+    assert_eq!(bits.repr_type, ReprType::U8);
+
+    // 129 categories take 8 bits, so the variant bit needs a u16
+    let bits = Bits::calculate(&spec, &wrapping_module(129, None)).expect("bits are calculated");
+    assert_eq!(bits.category, 8);
+    assert_eq!(bits.variant_lower_bound, 1);
+    assert_eq!(bits.repr_type, ReprType::U16);
+
+    // a set u8 has no bit left for the variants
+    let err = Bits::calculate(&spec, &wrapping_module(129, Some(ReprType::U8))).unwrap_err();
     assert_eq!(err.kind(), REPR_TOO_NARROW);
 }
