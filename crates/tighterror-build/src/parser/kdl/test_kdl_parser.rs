@@ -107,7 +107,6 @@ fn test_root_spec() {
         MainSpec {
             output: Some("src/errors.rs".into()),
             no_std: Some(true),
-            ..Default::default()
         }
     );
 
