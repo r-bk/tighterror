@@ -247,6 +247,16 @@ fn update_module(code: &str, path: &Path, rustfmt: bool) -> Result<(), TbError> 
     let new_data = read_code(&tmp_path)?;
 
     if existing_data != new_data {
+        fs::metadata(path)
+            .and_then(|m| fs::set_permissions(&tmp_path, m.permissions()))
+            .map_err(|e| {
+                error!(
+                    "failed to copy the permissions of the output file {:?}: {e}",
+                    path
+                );
+                TbError::from(FAILED_TO_WRITE_OUTPUT_FILE)
+            })?;
+
         std::fs::rename(&tmp_path, path).map_err(|e| {
             error!(
                 "failed to rename updated file {:?} to output file path {:?}: {e}",
