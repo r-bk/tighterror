@@ -3,7 +3,7 @@ use crate::{
     coder::generator::{bits::Bits, helpers::*},
     common::format_args,
     errors::TbError,
-    spec::{CategorySpec, ErrorSpec, ModuleSpec, ReprType, Spec, WrappedSpec},
+    spec::{CategorySpec, ErrorSpec, IO_OTHER, ModuleSpec, ReprType, Spec, WrappedSpec},
 };
 use proc_macro2::{Ident, Literal, TokenStream};
 use quote::{format_ident, quote};
@@ -501,6 +501,8 @@ impl<'a> ModuleGenerator<'a> {
 
         let wrapped_tokens = self.error_kind_wrapped_tokens();
         let wrapped_impls = self.error_kind_wrapped_impls();
+        let io_kind_tokens = self.error_kind_io_kind_tokens();
+        let io_impl = self.error_kind_io_impl();
 
         quote! {
             #err_kind_doc
@@ -553,6 +555,8 @@ impl<'a> ModuleGenerator<'a> {
                 pub fn from_value(value: #private_mod::R) -> Option<Self> {
                     #from_value_tokens
                 }
+
+                #io_kind_tokens
             }
 
             impl tighterror::Kind for #err_kind_name {
@@ -602,6 +606,7 @@ impl<'a> ModuleGenerator<'a> {
 
             #result_from_err_kind
             #wrapped_impls
+            #io_impl
         }
     }
 
@@ -691,6 +696,65 @@ impl<'a> ModuleGenerator<'a> {
         tokens
     }
 
+    fn error_kind_io_kind_tokens(&self) -> TokenStream {
+        let Some(c) = self.module.io_category() else {
+            return TokenStream::default();
+        };
+        let arms = c.errors.iter().map(|e| {
+            let kind_const = self.err_kind_const_path(c, e);
+            let io_kind = format_ident!("{}", e.variant_name());
+            quote! { #kind_const => Some(std::io::ErrorKind::#io_kind), }
+        });
+        quote! {
+            #[doc = " Returns the kind of an I/O error, or `None` for a kind of another category."]
+            pub fn io_kind(&self) -> Option<std::io::ErrorKind> {
+                match *self {
+                    #(#arms)*
+                    _ => None,
+                }
+            }
+        }
+    }
+
+    fn error_kind_io_impl(&self) -> TokenStream {
+        let Some(c) = self.module.io_category() else {
+            return TokenStream::default();
+        };
+        let err_kind_name = self.err_kind_name_ident();
+        let (other, known): (Vec<_>, Vec<_>) = c.errors.iter().partition(|e| e.name == IO_OTHER);
+        let arms = known.iter().map(|e| {
+            let kind_const = self.err_kind_const_path(c, e);
+            let io_kind = format_ident!("{}", e.variant_name());
+            quote! { std::io::ErrorKind::#io_kind => #kind_const, }
+        });
+        let other = other.iter().map(|e| self.err_kind_const_path(c, e));
+        quote! {
+            impl core::convert::From<std::io::ErrorKind> for #err_kind_name {
+                fn from(k: std::io::ErrorKind) -> Self {
+                    match k {
+                        #(#arms)*
+                        #(_ => #other,)*
+                    }
+                }
+            }
+        }
+    }
+
+    fn error_io_impl(&self) -> TokenStream {
+        if self.module.io_category().is_none() {
+            return TokenStream::default();
+        }
+        let err_name = self.err_name_ident();
+        quote! {
+            impl core::convert::From<std::io::Error> for #err_name {
+                #[inline]
+                fn from(e: std::io::Error) -> Self {
+                    Self(e.kind().into())
+                }
+            }
+        }
+    }
+
     fn error_tokens(&self) -> TokenStream {
         let err_name = self.err_name_ident();
         let err_kind_name = self.err_kind_name_ident();
@@ -737,6 +801,7 @@ impl<'a> ModuleGenerator<'a> {
                 }
             };
         }
+        let io_impl = self.error_io_impl();
         let result_from_err = if self.module.result_from_err() {
             quote! {
                 impl<T> core::convert::From<#err_name> for core::result::Result<T, #err_name> {
@@ -823,6 +888,7 @@ impl<'a> ModuleGenerator<'a> {
             #result_from_err
             #error_trait
             #wrapped_impls
+            #io_impl
         }
     }
 

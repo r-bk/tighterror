@@ -1,0 +1,55 @@
+module errors {
+    spec {
+        doc-from-display #true
+        explicit-layout #true
+        repr u16
+        variant-bits 8
+    }
+    category General num=0 {
+        spec { doc "General errors." }
+        error BAD_ARG num=1 display="Invalid argument."
+    }
+    category Io num=1 {
+        spec {
+            doc "I/O errors."
+            io-error #true
+        }
+    }
+}
+
+module nested {
+    spec {
+        doc-from-display #true
+        flat-kinds #false
+        category-type #true
+        err-name NestedError
+        err-kind-name NestedErrorKind
+        err-cat-name NestedErrorCategory
+    }
+    category Store {
+        spec { doc "Errors of the store." }
+        error NOT_FOUND display="No such key."
+    }
+    category File {
+        spec {
+            doc "File errors."
+            io-error #true
+        }
+    }
+    category Text {
+        spec {
+            doc "Errors of the text crate."
+            wrap-error-type test_wrap_text::errors::Error
+            wrap-kind-type test_wrap_text::errors::ErrorKind
+        }
+    }
+}
+
+module io_only {
+    category Io {
+        spec {
+            doc "I/O errors."
+            io-error #true
+        }
+    }
+}

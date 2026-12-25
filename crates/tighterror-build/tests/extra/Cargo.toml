@@ -5,6 +5,7 @@ members = [
     "custom_type_names",
     "flat_kinds",
     "full_width_categories",
+    "io_error",
     "minimal",
     "minimal_255_variants",
     "minimal_256_variants",
