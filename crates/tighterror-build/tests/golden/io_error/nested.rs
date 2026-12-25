@@ -4,8 +4,16 @@
  *
  * See the [category] module for category constants.
  */
+#[derive(
+    ::core::marker::Copy,
+    ::core::clone::Clone,
+    ::core::cmp::Eq,
+    ::core::cmp::PartialEq,
+    ::core::cmp::Ord,
+    ::core::cmp::PartialOrd,
+    ::core::hash::Hash
+)]
 
-#[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[repr(transparent)]
 pub struct NestedErrorCategory(_p::R);
 
@@ -37,18 +45,18 @@ impl tighterror::Category for NestedErrorCategory {
 }
 
 
-impl core::fmt::Display for NestedErrorCategory {
+impl ::core::fmt::Display for NestedErrorCategory {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.pad(self.name())
     }
 
 }
 
 
-impl core::fmt::Debug for NestedErrorCategory {
+impl ::core::fmt::Debug for NestedErrorCategory {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_tuple("NestedErrorCategory").field(&_p::Ident(self.name())).finish()
     }
 
@@ -60,14 +68,22 @@ impl core::fmt::Debug for NestedErrorCategory {
  *
  * See the [kind] module for error kind constants.
  */
+#[derive(
+    ::core::marker::Copy,
+    ::core::clone::Clone,
+    ::core::cmp::Eq,
+    ::core::cmp::PartialEq,
+    ::core::cmp::Ord,
+    ::core::cmp::PartialOrd,
+    ::core::hash::Hash
+)]
 
-#[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[repr(transparent)]
-pub struct NestedErrorKind(core::num::NonZero<_p::R>);
+pub struct NestedErrorKind(::core::num::NonZero<_p::R>);
 
 impl NestedErrorKind {
     const fn new(cat: NestedErrorCategory, variant: _p::R) -> Self {
-        Self(core::num::NonZero::new(cat.0 << _p::VAR_BITS | variant).unwrap())
+        Self(::core::num::NonZero::new(cat.0 << _p::VAR_BITS | variant).unwrap())
     }
 
     const WRAPPED_BITS: [usize; 1] = [
@@ -76,12 +92,12 @@ impl NestedErrorKind {
 
 
     #[inline]
-    fn wrapped_kind<K>(variant: _p::R) -> Option<K>
+    fn wrapped_kind<K>(variant: _p::R) -> ::core::option::Option<K>
     where
         K: tighterror::Kind,
-        K::R: core::convert::TryFrom<_p::R>,
+        K::R: ::core::convert::TryFrom<_p::R>,
     {
-        <K::R as core::convert::TryFrom<_p::R>>::try_from(variant)
+        <K::R as ::core::convert::TryFrom<_p::R>>::try_from(variant)
             .ok()
             .and_then(K::from_value)
     }
@@ -89,16 +105,16 @@ impl NestedErrorKind {
 
     /// Returns the wrapped error kind of type `K`, or `None` for a kind of another category.
     #[inline]
-    pub fn wrapped<K>(&self) -> Option<K>
+    pub fn wrapped<K>(&self) -> ::core::option::Option<K>
     where
         Self: tighterror::Wraps<K>,
         K: tighterror::Kind,
-        K::R: core::convert::TryFrom<_p::R>,
+        K::R: ::core::convert::TryFrom<_p::R>,
     {
         if self.category() == <Self as tighterror::Wraps<K>>::CATEGORY {
             Self::wrapped_kind(self.variant_value())
         } else {
-            None
+            ::core::option::Option::None
         }
 
     }
@@ -154,22 +170,22 @@ impl NestedErrorKind {
 
     /// Creates an error kind from a raw value of the underlying Rust type.
     #[inline]
-    pub fn from_value(value: _p::R) -> Option<Self> {
+    pub fn from_value(value: _p::R) -> ::core::option::Option<Self> {
         let cat = value >> _p::VAR_BITS;
         let variant = value & _p::VAR_MASK;
         match NestedErrorCategory::new(cat) {
             category::TEXT => {
                 Self::wrapped_kind::<test_wrap_text::errors::ErrorKind>(variant)?;
-                core::num::NonZero::new(value).map(Self)
+                ::core::num::NonZero::new(value).map(Self)
             }
 
             _ => {
                 if cat <= _p::CAT_MAX && variant != 0
                     && variant <= _p::VAR_MAXES[cat as usize]
                 {
-                    core::num::NonZero::new(value).map(Self)
+                    ::core::num::NonZero::new(value).map(Self)
                 } else {
-                    None
+                    ::core::option::Option::None
                 }
 
             }
@@ -180,66 +196,167 @@ impl NestedErrorKind {
 
 
     /// Returns the kind of an I/O error, or `None` for a kind of another category.
-    pub fn io_kind(&self) -> Option<std::io::ErrorKind> {
+    pub fn io_kind(&self) -> ::core::option::Option<::std::io::ErrorKind> {
         match *self {
-            kind::file::OTHER => Some(std::io::ErrorKind::Other),
-            kind::file::NOT_FOUND => Some(std::io::ErrorKind::NotFound),
-            kind::file::PERMISSION_DENIED => Some(std::io::ErrorKind::PermissionDenied),
-            kind::file::CONNECTION_REFUSED => Some(std::io::ErrorKind::ConnectionRefused),
-            kind::file::CONNECTION_RESET => Some(std::io::ErrorKind::ConnectionReset),
-            kind::file::HOST_UNREACHABLE => Some(std::io::ErrorKind::HostUnreachable),
-            kind::file::NETWORK_UNREACHABLE => {
-                Some(std::io::ErrorKind::NetworkUnreachable)
+            kind::file::OTHER => {
+                ::core::option::Option::Some(::std::io::ErrorKind::Other)
             }
 
-            kind::file::CONNECTION_ABORTED => Some(std::io::ErrorKind::ConnectionAborted),
-            kind::file::NOT_CONNECTED => Some(std::io::ErrorKind::NotConnected),
-            kind::file::ADDR_IN_USE => Some(std::io::ErrorKind::AddrInUse),
-            kind::file::ADDR_NOT_AVAILABLE => Some(std::io::ErrorKind::AddrNotAvailable),
-            kind::file::NETWORK_DOWN => Some(std::io::ErrorKind::NetworkDown),
-            kind::file::BROKEN_PIPE => Some(std::io::ErrorKind::BrokenPipe),
-            kind::file::ALREADY_EXISTS => Some(std::io::ErrorKind::AlreadyExists),
-            kind::file::WOULD_BLOCK => Some(std::io::ErrorKind::WouldBlock),
-            kind::file::NOT_A_DIRECTORY => Some(std::io::ErrorKind::NotADirectory),
-            kind::file::IS_A_DIRECTORY => Some(std::io::ErrorKind::IsADirectory),
+            kind::file::NOT_FOUND => {
+                ::core::option::Option::Some(::std::io::ErrorKind::NotFound)
+            }
+
+            kind::file::PERMISSION_DENIED => {
+                ::core::option::Option::Some(::std::io::ErrorKind::PermissionDenied)
+            }
+
+            kind::file::CONNECTION_REFUSED => {
+                ::core::option::Option::Some(::std::io::ErrorKind::ConnectionRefused)
+            }
+
+            kind::file::CONNECTION_RESET => {
+                ::core::option::Option::Some(::std::io::ErrorKind::ConnectionReset)
+            }
+
+            kind::file::HOST_UNREACHABLE => {
+                ::core::option::Option::Some(::std::io::ErrorKind::HostUnreachable)
+            }
+
+            kind::file::NETWORK_UNREACHABLE => {
+                ::core::option::Option::Some(::std::io::ErrorKind::NetworkUnreachable)
+            }
+
+            kind::file::CONNECTION_ABORTED => {
+                ::core::option::Option::Some(::std::io::ErrorKind::ConnectionAborted)
+            }
+
+            kind::file::NOT_CONNECTED => {
+                ::core::option::Option::Some(::std::io::ErrorKind::NotConnected)
+            }
+
+            kind::file::ADDR_IN_USE => {
+                ::core::option::Option::Some(::std::io::ErrorKind::AddrInUse)
+            }
+
+            kind::file::ADDR_NOT_AVAILABLE => {
+                ::core::option::Option::Some(::std::io::ErrorKind::AddrNotAvailable)
+            }
+
+            kind::file::NETWORK_DOWN => {
+                ::core::option::Option::Some(::std::io::ErrorKind::NetworkDown)
+            }
+
+            kind::file::BROKEN_PIPE => {
+                ::core::option::Option::Some(::std::io::ErrorKind::BrokenPipe)
+            }
+
+            kind::file::ALREADY_EXISTS => {
+                ::core::option::Option::Some(::std::io::ErrorKind::AlreadyExists)
+            }
+
+            kind::file::WOULD_BLOCK => {
+                ::core::option::Option::Some(::std::io::ErrorKind::WouldBlock)
+            }
+
+            kind::file::NOT_A_DIRECTORY => {
+                ::core::option::Option::Some(::std::io::ErrorKind::NotADirectory)
+            }
+
+            kind::file::IS_A_DIRECTORY => {
+                ::core::option::Option::Some(::std::io::ErrorKind::IsADirectory)
+            }
+
             kind::file::DIRECTORY_NOT_EMPTY => {
-                Some(std::io::ErrorKind::DirectoryNotEmpty)
+                ::core::option::Option::Some(::std::io::ErrorKind::DirectoryNotEmpty)
             }
 
             kind::file::READ_ONLY_FILESYSTEM => {
-                Some(std::io::ErrorKind::ReadOnlyFilesystem)
+                ::core::option::Option::Some(::std::io::ErrorKind::ReadOnlyFilesystem)
             }
 
             kind::file::STALE_NETWORK_FILE_HANDLE => {
-                Some(std::io::ErrorKind::StaleNetworkFileHandle)
+                ::core::option::Option::Some(
+                    ::std::io::ErrorKind::StaleNetworkFileHandle,
+                )
             }
 
-            kind::file::INVALID_INPUT => Some(std::io::ErrorKind::InvalidInput),
-            kind::file::INVALID_DATA => Some(std::io::ErrorKind::InvalidData),
-            kind::file::TIMED_OUT => Some(std::io::ErrorKind::TimedOut),
-            kind::file::WRITE_ZERO => Some(std::io::ErrorKind::WriteZero),
-            kind::file::STORAGE_FULL => Some(std::io::ErrorKind::StorageFull),
-            kind::file::NOT_SEEKABLE => Some(std::io::ErrorKind::NotSeekable),
-            kind::file::QUOTA_EXCEEDED => Some(std::io::ErrorKind::QuotaExceeded),
-            kind::file::FILE_TOO_LARGE => Some(std::io::ErrorKind::FileTooLarge),
-            kind::file::RESOURCE_BUSY => Some(std::io::ErrorKind::ResourceBusy),
+            kind::file::INVALID_INPUT => {
+                ::core::option::Option::Some(::std::io::ErrorKind::InvalidInput)
+            }
+
+            kind::file::INVALID_DATA => {
+                ::core::option::Option::Some(::std::io::ErrorKind::InvalidData)
+            }
+
+            kind::file::TIMED_OUT => {
+                ::core::option::Option::Some(::std::io::ErrorKind::TimedOut)
+            }
+
+            kind::file::WRITE_ZERO => {
+                ::core::option::Option::Some(::std::io::ErrorKind::WriteZero)
+            }
+
+            kind::file::STORAGE_FULL => {
+                ::core::option::Option::Some(::std::io::ErrorKind::StorageFull)
+            }
+
+            kind::file::NOT_SEEKABLE => {
+                ::core::option::Option::Some(::std::io::ErrorKind::NotSeekable)
+            }
+
+            kind::file::QUOTA_EXCEEDED => {
+                ::core::option::Option::Some(::std::io::ErrorKind::QuotaExceeded)
+            }
+
+            kind::file::FILE_TOO_LARGE => {
+                ::core::option::Option::Some(::std::io::ErrorKind::FileTooLarge)
+            }
+
+            kind::file::RESOURCE_BUSY => {
+                ::core::option::Option::Some(::std::io::ErrorKind::ResourceBusy)
+            }
+
             kind::file::EXECUTABLE_FILE_BUSY => {
-                Some(std::io::ErrorKind::ExecutableFileBusy)
+                ::core::option::Option::Some(::std::io::ErrorKind::ExecutableFileBusy)
             }
 
-            kind::file::DEADLOCK => Some(std::io::ErrorKind::Deadlock),
-            kind::file::CROSSES_DEVICES => Some(std::io::ErrorKind::CrossesDevices),
-            kind::file::TOO_MANY_LINKS => Some(std::io::ErrorKind::TooManyLinks),
-            kind::file::INVALID_FILENAME => Some(std::io::ErrorKind::InvalidFilename),
+            kind::file::DEADLOCK => {
+                ::core::option::Option::Some(::std::io::ErrorKind::Deadlock)
+            }
+
+            kind::file::CROSSES_DEVICES => {
+                ::core::option::Option::Some(::std::io::ErrorKind::CrossesDevices)
+            }
+
+            kind::file::TOO_MANY_LINKS => {
+                ::core::option::Option::Some(::std::io::ErrorKind::TooManyLinks)
+            }
+
+            kind::file::INVALID_FILENAME => {
+                ::core::option::Option::Some(::std::io::ErrorKind::InvalidFilename)
+            }
+
             kind::file::ARGUMENT_LIST_TOO_LONG => {
-                Some(std::io::ErrorKind::ArgumentListTooLong)
+                ::core::option::Option::Some(::std::io::ErrorKind::ArgumentListTooLong)
             }
 
-            kind::file::INTERRUPTED => Some(std::io::ErrorKind::Interrupted),
-            kind::file::UNSUPPORTED => Some(std::io::ErrorKind::Unsupported),
-            kind::file::UNEXPECTED_EOF => Some(std::io::ErrorKind::UnexpectedEof),
-            kind::file::OUT_OF_MEMORY => Some(std::io::ErrorKind::OutOfMemory),
-            _ => None,
+            kind::file::INTERRUPTED => {
+                ::core::option::Option::Some(::std::io::ErrorKind::Interrupted)
+            }
+
+            kind::file::UNSUPPORTED => {
+                ::core::option::Option::Some(::std::io::ErrorKind::Unsupported)
+            }
+
+            kind::file::UNEXPECTED_EOF => {
+                ::core::option::Option::Some(::std::io::ErrorKind::UnexpectedEof)
+            }
+
+            kind::file::OUT_OF_MEMORY => {
+                ::core::option::Option::Some(::std::io::ErrorKind::OutOfMemory)
+            }
+
+            _ => ::core::option::Option::None,
         }
 
     }
@@ -271,25 +388,25 @@ impl tighterror::Kind for NestedErrorKind {
 
 
     #[inline]
-    fn from_value(value: Self::R) -> Option<Self> {
+    fn from_value(value: Self::R) -> ::core::option::Option<Self> {
         Self::from_value(value)
     }
 
 }
 
 
-impl core::fmt::Display for NestedErrorKind {
+impl ::core::fmt::Display for NestedErrorKind {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.pad(self.name())
     }
 
 }
 
 
-impl core::fmt::Debug for NestedErrorKind {
+impl ::core::fmt::Debug for NestedErrorKind {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("NestedErrorKind")
             .field("cat", &_p::Ident(self.category().name()))
             .field("var", &_p::Ident(self.name()))
@@ -300,10 +417,12 @@ impl core::fmt::Debug for NestedErrorKind {
 }
 
 
-impl<T> core::convert::From<NestedErrorKind> for core::result::Result<T, NestedError> {
+impl<T> ::core::convert::From<NestedErrorKind>
+for ::core::result::Result<T, NestedError> {
+
     #[inline]
     fn from(v: NestedErrorKind) -> Self {
-        Err(v.into())
+        ::core::result::Result::Err(::core::convert::Into::into(v))
     }
 
 }
@@ -314,7 +433,7 @@ impl tighterror::Wraps<test_wrap_text::errors::ErrorKind> for NestedErrorKind {
 }
 
 
-impl core::convert::From<test_wrap_text::errors::ErrorKind> for NestedErrorKind {
+impl ::core::convert::From<test_wrap_text::errors::ErrorKind> for NestedErrorKind {
     #[inline]
     fn from(k: test_wrap_text::errors::ErrorKind) -> Self {
         Self::new(category::TEXT, tighterror::Kind::value(&k) as _p::R)
@@ -323,50 +442,53 @@ impl core::convert::From<test_wrap_text::errors::ErrorKind> for NestedErrorKind 
 }
 
 
-impl core::convert::From<std::io::ErrorKind> for NestedErrorKind {
-    fn from(k: std::io::ErrorKind) -> Self {
+impl ::core::convert::From<::std::io::ErrorKind> for NestedErrorKind {
+    fn from(k: ::std::io::ErrorKind) -> Self {
         match k {
-            std::io::ErrorKind::NotFound => kind::file::NOT_FOUND,
-            std::io::ErrorKind::PermissionDenied => kind::file::PERMISSION_DENIED,
-            std::io::ErrorKind::ConnectionRefused => kind::file::CONNECTION_REFUSED,
-            std::io::ErrorKind::ConnectionReset => kind::file::CONNECTION_RESET,
-            std::io::ErrorKind::HostUnreachable => kind::file::HOST_UNREACHABLE,
-            std::io::ErrorKind::NetworkUnreachable => kind::file::NETWORK_UNREACHABLE,
-            std::io::ErrorKind::ConnectionAborted => kind::file::CONNECTION_ABORTED,
-            std::io::ErrorKind::NotConnected => kind::file::NOT_CONNECTED,
-            std::io::ErrorKind::AddrInUse => kind::file::ADDR_IN_USE,
-            std::io::ErrorKind::AddrNotAvailable => kind::file::ADDR_NOT_AVAILABLE,
-            std::io::ErrorKind::NetworkDown => kind::file::NETWORK_DOWN,
-            std::io::ErrorKind::BrokenPipe => kind::file::BROKEN_PIPE,
-            std::io::ErrorKind::AlreadyExists => kind::file::ALREADY_EXISTS,
-            std::io::ErrorKind::WouldBlock => kind::file::WOULD_BLOCK,
-            std::io::ErrorKind::NotADirectory => kind::file::NOT_A_DIRECTORY,
-            std::io::ErrorKind::IsADirectory => kind::file::IS_A_DIRECTORY,
-            std::io::ErrorKind::DirectoryNotEmpty => kind::file::DIRECTORY_NOT_EMPTY,
-            std::io::ErrorKind::ReadOnlyFilesystem => kind::file::READ_ONLY_FILESYSTEM,
-            std::io::ErrorKind::StaleNetworkFileHandle => {
+            ::std::io::ErrorKind::NotFound => kind::file::NOT_FOUND,
+            ::std::io::ErrorKind::PermissionDenied => kind::file::PERMISSION_DENIED,
+            ::std::io::ErrorKind::ConnectionRefused => kind::file::CONNECTION_REFUSED,
+            ::std::io::ErrorKind::ConnectionReset => kind::file::CONNECTION_RESET,
+            ::std::io::ErrorKind::HostUnreachable => kind::file::HOST_UNREACHABLE,
+            ::std::io::ErrorKind::NetworkUnreachable => kind::file::NETWORK_UNREACHABLE,
+            ::std::io::ErrorKind::ConnectionAborted => kind::file::CONNECTION_ABORTED,
+            ::std::io::ErrorKind::NotConnected => kind::file::NOT_CONNECTED,
+            ::std::io::ErrorKind::AddrInUse => kind::file::ADDR_IN_USE,
+            ::std::io::ErrorKind::AddrNotAvailable => kind::file::ADDR_NOT_AVAILABLE,
+            ::std::io::ErrorKind::NetworkDown => kind::file::NETWORK_DOWN,
+            ::std::io::ErrorKind::BrokenPipe => kind::file::BROKEN_PIPE,
+            ::std::io::ErrorKind::AlreadyExists => kind::file::ALREADY_EXISTS,
+            ::std::io::ErrorKind::WouldBlock => kind::file::WOULD_BLOCK,
+            ::std::io::ErrorKind::NotADirectory => kind::file::NOT_A_DIRECTORY,
+            ::std::io::ErrorKind::IsADirectory => kind::file::IS_A_DIRECTORY,
+            ::std::io::ErrorKind::DirectoryNotEmpty => kind::file::DIRECTORY_NOT_EMPTY,
+            ::std::io::ErrorKind::ReadOnlyFilesystem => kind::file::READ_ONLY_FILESYSTEM,
+            ::std::io::ErrorKind::StaleNetworkFileHandle => {
                 kind::file::STALE_NETWORK_FILE_HANDLE
             }
 
-            std::io::ErrorKind::InvalidInput => kind::file::INVALID_INPUT,
-            std::io::ErrorKind::InvalidData => kind::file::INVALID_DATA,
-            std::io::ErrorKind::TimedOut => kind::file::TIMED_OUT,
-            std::io::ErrorKind::WriteZero => kind::file::WRITE_ZERO,
-            std::io::ErrorKind::StorageFull => kind::file::STORAGE_FULL,
-            std::io::ErrorKind::NotSeekable => kind::file::NOT_SEEKABLE,
-            std::io::ErrorKind::QuotaExceeded => kind::file::QUOTA_EXCEEDED,
-            std::io::ErrorKind::FileTooLarge => kind::file::FILE_TOO_LARGE,
-            std::io::ErrorKind::ResourceBusy => kind::file::RESOURCE_BUSY,
-            std::io::ErrorKind::ExecutableFileBusy => kind::file::EXECUTABLE_FILE_BUSY,
-            std::io::ErrorKind::Deadlock => kind::file::DEADLOCK,
-            std::io::ErrorKind::CrossesDevices => kind::file::CROSSES_DEVICES,
-            std::io::ErrorKind::TooManyLinks => kind::file::TOO_MANY_LINKS,
-            std::io::ErrorKind::InvalidFilename => kind::file::INVALID_FILENAME,
-            std::io::ErrorKind::ArgumentListTooLong => kind::file::ARGUMENT_LIST_TOO_LONG,
-            std::io::ErrorKind::Interrupted => kind::file::INTERRUPTED,
-            std::io::ErrorKind::Unsupported => kind::file::UNSUPPORTED,
-            std::io::ErrorKind::UnexpectedEof => kind::file::UNEXPECTED_EOF,
-            std::io::ErrorKind::OutOfMemory => kind::file::OUT_OF_MEMORY,
+            ::std::io::ErrorKind::InvalidInput => kind::file::INVALID_INPUT,
+            ::std::io::ErrorKind::InvalidData => kind::file::INVALID_DATA,
+            ::std::io::ErrorKind::TimedOut => kind::file::TIMED_OUT,
+            ::std::io::ErrorKind::WriteZero => kind::file::WRITE_ZERO,
+            ::std::io::ErrorKind::StorageFull => kind::file::STORAGE_FULL,
+            ::std::io::ErrorKind::NotSeekable => kind::file::NOT_SEEKABLE,
+            ::std::io::ErrorKind::QuotaExceeded => kind::file::QUOTA_EXCEEDED,
+            ::std::io::ErrorKind::FileTooLarge => kind::file::FILE_TOO_LARGE,
+            ::std::io::ErrorKind::ResourceBusy => kind::file::RESOURCE_BUSY,
+            ::std::io::ErrorKind::ExecutableFileBusy => kind::file::EXECUTABLE_FILE_BUSY,
+            ::std::io::ErrorKind::Deadlock => kind::file::DEADLOCK,
+            ::std::io::ErrorKind::CrossesDevices => kind::file::CROSSES_DEVICES,
+            ::std::io::ErrorKind::TooManyLinks => kind::file::TOO_MANY_LINKS,
+            ::std::io::ErrorKind::InvalidFilename => kind::file::INVALID_FILENAME,
+            ::std::io::ErrorKind::ArgumentListTooLong => {
+                kind::file::ARGUMENT_LIST_TOO_LONG
+            }
+
+            ::std::io::ErrorKind::Interrupted => kind::file::INTERRUPTED,
+            ::std::io::ErrorKind::Unsupported => kind::file::UNSUPPORTED,
+            ::std::io::ErrorKind::UnexpectedEof => kind::file::UNEXPECTED_EOF,
+            ::std::io::ErrorKind::OutOfMemory => kind::file::OUT_OF_MEMORY,
             _ => kind::file::OTHER,
         }
 
@@ -381,7 +503,7 @@ impl core::convert::From<std::io::ErrorKind> for NestedErrorKind {
  * See the [kind] module for error kind constants.
  */
 
-#[derive(Debug)]
+#[derive(::core::fmt::Debug)]
 #[repr(transparent)]
 pub struct NestedError(NestedErrorKind);
 
@@ -428,7 +550,7 @@ impl tighterror::Error for NestedError {
 }
 
 
-impl core::convert::From<NestedErrorKind> for NestedError {
+impl ::core::convert::From<NestedErrorKind> for NestedError {
     #[inline]
     fn from(kind: NestedErrorKind) -> Self {
         Self(kind)
@@ -437,15 +559,15 @@ impl core::convert::From<NestedErrorKind> for NestedError {
 }
 
 
-impl core::fmt::Display for NestedError {
+impl ::core::fmt::Display for NestedError {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         match self.category() {
             category::TEXT => {
-                let e = <test_wrap_text::errors::Error as core::convert::From<
+                let e = <test_wrap_text::errors::Error as ::core::convert::From<
                     test_wrap_text::errors::ErrorKind,
                 >>::from(self.0.wrapped().unwrap());
-                core::fmt::Display::fmt(&e, f)
+                ::core::fmt::Display::fmt(&e, f)
             }
 
             _ => f.pad(self.kind().display()),
@@ -456,7 +578,7 @@ impl core::fmt::Display for NestedError {
 }
 
 
-impl core::cmp::PartialEq for NestedError {
+impl ::core::cmp::PartialEq for NestedError {
     /// Checks equality based on the error kind only.
     #[inline]
     fn eq(&self, other: &NestedError) -> bool {
@@ -466,39 +588,39 @@ impl core::cmp::PartialEq for NestedError {
 }
 
 
-impl<T> core::convert::From<NestedError> for core::result::Result<T, NestedError> {
+impl<T> ::core::convert::From<NestedError> for ::core::result::Result<T, NestedError> {
     #[inline]
     fn from(err: NestedError) -> Self {
-        Err(err)
+        ::core::result::Result::Err(err)
     }
 
 }
 
 
-impl core::error::Error for NestedError {}
+impl ::core::error::Error for NestedError {}
 
 const _: fn(&test_wrap_text::errors::Error) -> test_wrap_text::errors::ErrorKind = <test_wrap_text::errors::Error as tighterror::Error>::kind;
 
-impl core::convert::From<test_wrap_text::errors::Error> for NestedError {
+impl ::core::convert::From<test_wrap_text::errors::Error> for NestedError {
     #[inline]
     fn from(e: test_wrap_text::errors::Error) -> Self {
-        Self(tighterror::Error::kind(&e).into())
+        Self(::core::convert::Into::into(tighterror::Error::kind(&e)))
     }
 
 }
 
 
-impl core::convert::From<std::io::Error> for NestedError {
+impl ::core::convert::From<::std::io::Error> for NestedError {
     #[inline]
-    fn from(e: std::io::Error) -> Self {
-        Self(e.kind().into())
+    fn from(e: ::std::io::Error) -> Self {
+        Self(::core::convert::Into::into(e.kind()))
     }
 
 }
 
 
 /// Error type of the Store category.
-#[derive(Debug)]
+#[derive(::core::fmt::Debug)]
 #[non_exhaustive]
 #[allow(clippy::enum_variant_names)]
 pub enum StoreError {
@@ -548,16 +670,16 @@ impl tighterror::Error for StoreError {
 }
 
 
-impl core::fmt::Display for StoreError {
+impl ::core::fmt::Display for StoreError {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.pad(self.kind().display())
     }
 
 }
 
 
-impl core::convert::From<StoreError> for NestedErrorKind {
+impl ::core::convert::From<StoreError> for NestedErrorKind {
     #[inline]
     fn from(e: StoreError) -> Self {
         e.kind()
@@ -566,7 +688,7 @@ impl core::convert::From<StoreError> for NestedErrorKind {
 }
 
 
-impl core::convert::From<StoreError> for NestedError {
+impl ::core::convert::From<StoreError> for NestedError {
     #[inline]
     fn from(e: StoreError) -> Self {
         Self(e.kind())
@@ -575,25 +697,25 @@ impl core::convert::From<StoreError> for NestedError {
 }
 
 
-impl<T> core::convert::From<StoreError> for core::result::Result<T, StoreError> {
+impl<T> ::core::convert::From<StoreError> for ::core::result::Result<T, StoreError> {
     #[inline]
     fn from(e: StoreError) -> Self {
-        Err(e)
+        ::core::result::Result::Err(e)
     }
 
 }
 
 
-impl<T> core::convert::From<StoreError> for core::result::Result<T, NestedError> {
+impl<T> ::core::convert::From<StoreError> for ::core::result::Result<T, NestedError> {
     #[inline]
     fn from(e: StoreError) -> Self {
-        Err(e.into())
+        ::core::result::Result::Err(::core::convert::Into::into(e))
     }
 
 }
 
 
-impl core::error::Error for StoreError {}
+impl ::core::error::Error for StoreError {}
 
 mod _cn {
     pub const STORE: &str = "STORE";
@@ -794,13 +916,13 @@ mod _p {
     pub const CAT_BITS: usize = 2;
     pub const VAR_BITS: usize = var_bits(6, &super::NestedErrorKind::WRAPPED_BITS);
     pub const KIND_BITS: usize = CAT_BITS + VAR_BITS;
-    pub type R = <tighterror::Bits<KIND_BITS> as tighterror::Repr>::R;
+    pub type R = <::tighterror::Bits<KIND_BITS> as ::tighterror::Repr>::R;
     pub const CAT_MAX: R = 2;
     pub const VAR_MASK: R = R::MAX >> (R::BITS as usize - VAR_BITS);
     pub static VAR_MAXES: [R; 3] = [1, 39, 0];
     pub const CAT_MASK: R = (R::MAX >> (R::BITS as usize - CAT_BITS)) << VAR_BITS;
-    const _: () = assert!(KIND_BITS <= R::BITS as usize);
-    const _: () = assert!(CAT_BITS <= usize::BITS as usize);
+    const _: () = ::core::assert!(KIND_BITS <= R::BITS as usize);
+    const _: () = ::core::assert!(CAT_BITS <= usize::BITS as usize);
 
     const fn var_bits(own: usize, wrapped: &[usize]) -> usize {
         let mut bits = own;
@@ -818,9 +940,9 @@ mod _p {
 
     pub(super) struct Ident<'a>(pub(super) &'a str);
 
-    impl core::fmt::Debug for Ident<'_> {
+    impl ::core::fmt::Debug for Ident<'_> {
         #[inline]
-        fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
             f.pad(self.0)
         }
 
@@ -1013,7 +1135,7 @@ mod test {
     #[test]
     fn test_category_uniqueness() {
         use category::*;
-        use std::collections::HashSet;
+        use ::std::collections::HashSet;
         let cats: [NestedErrorCategory; 3] = [STORE, FILE, TEXT];
         let set: HashSet<NestedErrorCategory> = cats.iter().copied().collect();
         assert_eq!(set.len(), 3);
@@ -1192,7 +1314,7 @@ mod test {
     #[test]
     fn test_err_kind_uniqueness() {
         use kind::*;
-        use std::collections::HashSet;
+        use ::std::collections::HashSet;
         let errs: [NestedErrorKind; 40] = [
             store::NOT_FOUND,
             file::OTHER,
@@ -1244,7 +1366,7 @@ mod test {
     #[test]
     fn test_err_kind_value_uniqueness() {
         use kind::*;
-        use std::collections::HashSet;
+        use ::std::collections::HashSet;
         let errs: [NestedErrorKind; 40] = [
             store::NOT_FOUND,
             file::OTHER,

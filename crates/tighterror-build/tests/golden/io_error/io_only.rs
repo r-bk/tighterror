@@ -4,8 +4,16 @@
  *
  * See the [category] module for category constants.
  */
+#[derive(
+    ::core::marker::Copy,
+    ::core::clone::Clone,
+    ::core::cmp::Eq,
+    ::core::cmp::PartialEq,
+    ::core::cmp::Ord,
+    ::core::cmp::PartialOrd,
+    ::core::hash::Hash
+)]
 
-#[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[repr(transparent)]
 pub struct ErrorCategory(_p::R);
 
@@ -37,18 +45,18 @@ impl tighterror::Category for ErrorCategory {
 }
 
 
-impl core::fmt::Display for ErrorCategory {
+impl ::core::fmt::Display for ErrorCategory {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.pad(self.name())
     }
 
 }
 
 
-impl core::fmt::Debug for ErrorCategory {
+impl ::core::fmt::Debug for ErrorCategory {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_tuple("ErrorCategory").field(&_p::Ident(self.name())).finish()
     }
 
@@ -60,15 +68,23 @@ impl core::fmt::Debug for ErrorCategory {
  *
  * See the [kind] module for error kind constants.
  */
+#[derive(
+    ::core::marker::Copy,
+    ::core::clone::Clone,
+    ::core::cmp::Eq,
+    ::core::cmp::PartialEq,
+    ::core::cmp::Ord,
+    ::core::cmp::PartialOrd,
+    ::core::hash::Hash
+)]
 
-#[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[repr(transparent)]
-pub struct ErrorKind(core::num::NonZero<_p::R>);
+pub struct ErrorKind(::core::num::NonZero<_p::R>);
 
 impl ErrorKind {
     const fn new(cat: ErrorCategory, variant: _p::R) -> Self {
-        assert!(cat.0 == _p::CAT_MAX);
-        Self(core::num::NonZero::new(variant).unwrap())
+        ::core::assert!(cat.0 == _p::CAT_MAX);
+        Self(::core::num::NonZero::new(variant).unwrap())
     }
 
 
@@ -113,62 +129,175 @@ impl ErrorKind {
 
     /// Creates an error kind from a raw value of the underlying Rust type.
     #[inline]
-    pub fn from_value(value: _p::R) -> Option<Self> {
+    pub fn from_value(value: _p::R) -> ::core::option::Option<Self> {
         if value <= _p::VAR_MAXES[0] {
-            core::num::NonZero::new(value).map(Self)
+            ::core::num::NonZero::new(value).map(Self)
         } else {
-            None
+            ::core::option::Option::None
         }
 
     }
 
 
     /// Returns the kind of an I/O error, or `None` for a kind of another category.
-    pub fn io_kind(&self) -> Option<std::io::ErrorKind> {
+    pub fn io_kind(&self) -> ::core::option::Option<::std::io::ErrorKind> {
         match *self {
-            kind::OTHER => Some(std::io::ErrorKind::Other),
-            kind::NOT_FOUND => Some(std::io::ErrorKind::NotFound),
-            kind::PERMISSION_DENIED => Some(std::io::ErrorKind::PermissionDenied),
-            kind::CONNECTION_REFUSED => Some(std::io::ErrorKind::ConnectionRefused),
-            kind::CONNECTION_RESET => Some(std::io::ErrorKind::ConnectionReset),
-            kind::HOST_UNREACHABLE => Some(std::io::ErrorKind::HostUnreachable),
-            kind::NETWORK_UNREACHABLE => Some(std::io::ErrorKind::NetworkUnreachable),
-            kind::CONNECTION_ABORTED => Some(std::io::ErrorKind::ConnectionAborted),
-            kind::NOT_CONNECTED => Some(std::io::ErrorKind::NotConnected),
-            kind::ADDR_IN_USE => Some(std::io::ErrorKind::AddrInUse),
-            kind::ADDR_NOT_AVAILABLE => Some(std::io::ErrorKind::AddrNotAvailable),
-            kind::NETWORK_DOWN => Some(std::io::ErrorKind::NetworkDown),
-            kind::BROKEN_PIPE => Some(std::io::ErrorKind::BrokenPipe),
-            kind::ALREADY_EXISTS => Some(std::io::ErrorKind::AlreadyExists),
-            kind::WOULD_BLOCK => Some(std::io::ErrorKind::WouldBlock),
-            kind::NOT_A_DIRECTORY => Some(std::io::ErrorKind::NotADirectory),
-            kind::IS_A_DIRECTORY => Some(std::io::ErrorKind::IsADirectory),
-            kind::DIRECTORY_NOT_EMPTY => Some(std::io::ErrorKind::DirectoryNotEmpty),
-            kind::READ_ONLY_FILESYSTEM => Some(std::io::ErrorKind::ReadOnlyFilesystem),
-            kind::STALE_NETWORK_FILE_HANDLE => {
-                Some(std::io::ErrorKind::StaleNetworkFileHandle)
+            kind::OTHER => ::core::option::Option::Some(::std::io::ErrorKind::Other),
+            kind::NOT_FOUND => {
+                ::core::option::Option::Some(::std::io::ErrorKind::NotFound)
             }
 
-            kind::INVALID_INPUT => Some(std::io::ErrorKind::InvalidInput),
-            kind::INVALID_DATA => Some(std::io::ErrorKind::InvalidData),
-            kind::TIMED_OUT => Some(std::io::ErrorKind::TimedOut),
-            kind::WRITE_ZERO => Some(std::io::ErrorKind::WriteZero),
-            kind::STORAGE_FULL => Some(std::io::ErrorKind::StorageFull),
-            kind::NOT_SEEKABLE => Some(std::io::ErrorKind::NotSeekable),
-            kind::QUOTA_EXCEEDED => Some(std::io::ErrorKind::QuotaExceeded),
-            kind::FILE_TOO_LARGE => Some(std::io::ErrorKind::FileTooLarge),
-            kind::RESOURCE_BUSY => Some(std::io::ErrorKind::ResourceBusy),
-            kind::EXECUTABLE_FILE_BUSY => Some(std::io::ErrorKind::ExecutableFileBusy),
-            kind::DEADLOCK => Some(std::io::ErrorKind::Deadlock),
-            kind::CROSSES_DEVICES => Some(std::io::ErrorKind::CrossesDevices),
-            kind::TOO_MANY_LINKS => Some(std::io::ErrorKind::TooManyLinks),
-            kind::INVALID_FILENAME => Some(std::io::ErrorKind::InvalidFilename),
-            kind::ARGUMENT_LIST_TOO_LONG => Some(std::io::ErrorKind::ArgumentListTooLong),
-            kind::INTERRUPTED => Some(std::io::ErrorKind::Interrupted),
-            kind::UNSUPPORTED => Some(std::io::ErrorKind::Unsupported),
-            kind::UNEXPECTED_EOF => Some(std::io::ErrorKind::UnexpectedEof),
-            kind::OUT_OF_MEMORY => Some(std::io::ErrorKind::OutOfMemory),
-            _ => None,
+            kind::PERMISSION_DENIED => {
+                ::core::option::Option::Some(::std::io::ErrorKind::PermissionDenied)
+            }
+
+            kind::CONNECTION_REFUSED => {
+                ::core::option::Option::Some(::std::io::ErrorKind::ConnectionRefused)
+            }
+
+            kind::CONNECTION_RESET => {
+                ::core::option::Option::Some(::std::io::ErrorKind::ConnectionReset)
+            }
+
+            kind::HOST_UNREACHABLE => {
+                ::core::option::Option::Some(::std::io::ErrorKind::HostUnreachable)
+            }
+
+            kind::NETWORK_UNREACHABLE => {
+                ::core::option::Option::Some(::std::io::ErrorKind::NetworkUnreachable)
+            }
+
+            kind::CONNECTION_ABORTED => {
+                ::core::option::Option::Some(::std::io::ErrorKind::ConnectionAborted)
+            }
+
+            kind::NOT_CONNECTED => {
+                ::core::option::Option::Some(::std::io::ErrorKind::NotConnected)
+            }
+
+            kind::ADDR_IN_USE => {
+                ::core::option::Option::Some(::std::io::ErrorKind::AddrInUse)
+            }
+
+            kind::ADDR_NOT_AVAILABLE => {
+                ::core::option::Option::Some(::std::io::ErrorKind::AddrNotAvailable)
+            }
+
+            kind::NETWORK_DOWN => {
+                ::core::option::Option::Some(::std::io::ErrorKind::NetworkDown)
+            }
+
+            kind::BROKEN_PIPE => {
+                ::core::option::Option::Some(::std::io::ErrorKind::BrokenPipe)
+            }
+
+            kind::ALREADY_EXISTS => {
+                ::core::option::Option::Some(::std::io::ErrorKind::AlreadyExists)
+            }
+
+            kind::WOULD_BLOCK => {
+                ::core::option::Option::Some(::std::io::ErrorKind::WouldBlock)
+            }
+
+            kind::NOT_A_DIRECTORY => {
+                ::core::option::Option::Some(::std::io::ErrorKind::NotADirectory)
+            }
+
+            kind::IS_A_DIRECTORY => {
+                ::core::option::Option::Some(::std::io::ErrorKind::IsADirectory)
+            }
+
+            kind::DIRECTORY_NOT_EMPTY => {
+                ::core::option::Option::Some(::std::io::ErrorKind::DirectoryNotEmpty)
+            }
+
+            kind::READ_ONLY_FILESYSTEM => {
+                ::core::option::Option::Some(::std::io::ErrorKind::ReadOnlyFilesystem)
+            }
+
+            kind::STALE_NETWORK_FILE_HANDLE => {
+                ::core::option::Option::Some(
+                    ::std::io::ErrorKind::StaleNetworkFileHandle,
+                )
+            }
+
+            kind::INVALID_INPUT => {
+                ::core::option::Option::Some(::std::io::ErrorKind::InvalidInput)
+            }
+
+            kind::INVALID_DATA => {
+                ::core::option::Option::Some(::std::io::ErrorKind::InvalidData)
+            }
+
+            kind::TIMED_OUT => {
+                ::core::option::Option::Some(::std::io::ErrorKind::TimedOut)
+            }
+
+            kind::WRITE_ZERO => {
+                ::core::option::Option::Some(::std::io::ErrorKind::WriteZero)
+            }
+
+            kind::STORAGE_FULL => {
+                ::core::option::Option::Some(::std::io::ErrorKind::StorageFull)
+            }
+
+            kind::NOT_SEEKABLE => {
+                ::core::option::Option::Some(::std::io::ErrorKind::NotSeekable)
+            }
+
+            kind::QUOTA_EXCEEDED => {
+                ::core::option::Option::Some(::std::io::ErrorKind::QuotaExceeded)
+            }
+
+            kind::FILE_TOO_LARGE => {
+                ::core::option::Option::Some(::std::io::ErrorKind::FileTooLarge)
+            }
+
+            kind::RESOURCE_BUSY => {
+                ::core::option::Option::Some(::std::io::ErrorKind::ResourceBusy)
+            }
+
+            kind::EXECUTABLE_FILE_BUSY => {
+                ::core::option::Option::Some(::std::io::ErrorKind::ExecutableFileBusy)
+            }
+
+            kind::DEADLOCK => {
+                ::core::option::Option::Some(::std::io::ErrorKind::Deadlock)
+            }
+
+            kind::CROSSES_DEVICES => {
+                ::core::option::Option::Some(::std::io::ErrorKind::CrossesDevices)
+            }
+
+            kind::TOO_MANY_LINKS => {
+                ::core::option::Option::Some(::std::io::ErrorKind::TooManyLinks)
+            }
+
+            kind::INVALID_FILENAME => {
+                ::core::option::Option::Some(::std::io::ErrorKind::InvalidFilename)
+            }
+
+            kind::ARGUMENT_LIST_TOO_LONG => {
+                ::core::option::Option::Some(::std::io::ErrorKind::ArgumentListTooLong)
+            }
+
+            kind::INTERRUPTED => {
+                ::core::option::Option::Some(::std::io::ErrorKind::Interrupted)
+            }
+
+            kind::UNSUPPORTED => {
+                ::core::option::Option::Some(::std::io::ErrorKind::Unsupported)
+            }
+
+            kind::UNEXPECTED_EOF => {
+                ::core::option::Option::Some(::std::io::ErrorKind::UnexpectedEof)
+            }
+
+            kind::OUT_OF_MEMORY => {
+                ::core::option::Option::Some(::std::io::ErrorKind::OutOfMemory)
+            }
+
+            _ => ::core::option::Option::None,
         }
 
     }
@@ -200,25 +329,25 @@ impl tighterror::Kind for ErrorKind {
 
 
     #[inline]
-    fn from_value(value: Self::R) -> Option<Self> {
+    fn from_value(value: Self::R) -> ::core::option::Option<Self> {
         Self::from_value(value)
     }
 
 }
 
 
-impl core::fmt::Display for ErrorKind {
+impl ::core::fmt::Display for ErrorKind {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.pad(self.name())
     }
 
 }
 
 
-impl core::fmt::Debug for ErrorKind {
+impl ::core::fmt::Debug for ErrorKind {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("ErrorKind")
             .field("cat", &_p::Ident(self.category().name()))
             .field("var", &_p::Ident(self.name()))
@@ -229,56 +358,59 @@ impl core::fmt::Debug for ErrorKind {
 }
 
 
-impl<T> core::convert::From<ErrorKind> for core::result::Result<T, Error> {
+impl<T> ::core::convert::From<ErrorKind> for ::core::result::Result<T, Error> {
     #[inline]
     fn from(v: ErrorKind) -> Self {
-        Err(v.into())
+        ::core::result::Result::Err(::core::convert::Into::into(v))
     }
 
 }
 
 
-impl core::convert::From<std::io::ErrorKind> for ErrorKind {
-    fn from(k: std::io::ErrorKind) -> Self {
+impl ::core::convert::From<::std::io::ErrorKind> for ErrorKind {
+    fn from(k: ::std::io::ErrorKind) -> Self {
         match k {
-            std::io::ErrorKind::NotFound => kind::NOT_FOUND,
-            std::io::ErrorKind::PermissionDenied => kind::PERMISSION_DENIED,
-            std::io::ErrorKind::ConnectionRefused => kind::CONNECTION_REFUSED,
-            std::io::ErrorKind::ConnectionReset => kind::CONNECTION_RESET,
-            std::io::ErrorKind::HostUnreachable => kind::HOST_UNREACHABLE,
-            std::io::ErrorKind::NetworkUnreachable => kind::NETWORK_UNREACHABLE,
-            std::io::ErrorKind::ConnectionAborted => kind::CONNECTION_ABORTED,
-            std::io::ErrorKind::NotConnected => kind::NOT_CONNECTED,
-            std::io::ErrorKind::AddrInUse => kind::ADDR_IN_USE,
-            std::io::ErrorKind::AddrNotAvailable => kind::ADDR_NOT_AVAILABLE,
-            std::io::ErrorKind::NetworkDown => kind::NETWORK_DOWN,
-            std::io::ErrorKind::BrokenPipe => kind::BROKEN_PIPE,
-            std::io::ErrorKind::AlreadyExists => kind::ALREADY_EXISTS,
-            std::io::ErrorKind::WouldBlock => kind::WOULD_BLOCK,
-            std::io::ErrorKind::NotADirectory => kind::NOT_A_DIRECTORY,
-            std::io::ErrorKind::IsADirectory => kind::IS_A_DIRECTORY,
-            std::io::ErrorKind::DirectoryNotEmpty => kind::DIRECTORY_NOT_EMPTY,
-            std::io::ErrorKind::ReadOnlyFilesystem => kind::READ_ONLY_FILESYSTEM,
-            std::io::ErrorKind::StaleNetworkFileHandle => kind::STALE_NETWORK_FILE_HANDLE,
-            std::io::ErrorKind::InvalidInput => kind::INVALID_INPUT,
-            std::io::ErrorKind::InvalidData => kind::INVALID_DATA,
-            std::io::ErrorKind::TimedOut => kind::TIMED_OUT,
-            std::io::ErrorKind::WriteZero => kind::WRITE_ZERO,
-            std::io::ErrorKind::StorageFull => kind::STORAGE_FULL,
-            std::io::ErrorKind::NotSeekable => kind::NOT_SEEKABLE,
-            std::io::ErrorKind::QuotaExceeded => kind::QUOTA_EXCEEDED,
-            std::io::ErrorKind::FileTooLarge => kind::FILE_TOO_LARGE,
-            std::io::ErrorKind::ResourceBusy => kind::RESOURCE_BUSY,
-            std::io::ErrorKind::ExecutableFileBusy => kind::EXECUTABLE_FILE_BUSY,
-            std::io::ErrorKind::Deadlock => kind::DEADLOCK,
-            std::io::ErrorKind::CrossesDevices => kind::CROSSES_DEVICES,
-            std::io::ErrorKind::TooManyLinks => kind::TOO_MANY_LINKS,
-            std::io::ErrorKind::InvalidFilename => kind::INVALID_FILENAME,
-            std::io::ErrorKind::ArgumentListTooLong => kind::ARGUMENT_LIST_TOO_LONG,
-            std::io::ErrorKind::Interrupted => kind::INTERRUPTED,
-            std::io::ErrorKind::Unsupported => kind::UNSUPPORTED,
-            std::io::ErrorKind::UnexpectedEof => kind::UNEXPECTED_EOF,
-            std::io::ErrorKind::OutOfMemory => kind::OUT_OF_MEMORY,
+            ::std::io::ErrorKind::NotFound => kind::NOT_FOUND,
+            ::std::io::ErrorKind::PermissionDenied => kind::PERMISSION_DENIED,
+            ::std::io::ErrorKind::ConnectionRefused => kind::CONNECTION_REFUSED,
+            ::std::io::ErrorKind::ConnectionReset => kind::CONNECTION_RESET,
+            ::std::io::ErrorKind::HostUnreachable => kind::HOST_UNREACHABLE,
+            ::std::io::ErrorKind::NetworkUnreachable => kind::NETWORK_UNREACHABLE,
+            ::std::io::ErrorKind::ConnectionAborted => kind::CONNECTION_ABORTED,
+            ::std::io::ErrorKind::NotConnected => kind::NOT_CONNECTED,
+            ::std::io::ErrorKind::AddrInUse => kind::ADDR_IN_USE,
+            ::std::io::ErrorKind::AddrNotAvailable => kind::ADDR_NOT_AVAILABLE,
+            ::std::io::ErrorKind::NetworkDown => kind::NETWORK_DOWN,
+            ::std::io::ErrorKind::BrokenPipe => kind::BROKEN_PIPE,
+            ::std::io::ErrorKind::AlreadyExists => kind::ALREADY_EXISTS,
+            ::std::io::ErrorKind::WouldBlock => kind::WOULD_BLOCK,
+            ::std::io::ErrorKind::NotADirectory => kind::NOT_A_DIRECTORY,
+            ::std::io::ErrorKind::IsADirectory => kind::IS_A_DIRECTORY,
+            ::std::io::ErrorKind::DirectoryNotEmpty => kind::DIRECTORY_NOT_EMPTY,
+            ::std::io::ErrorKind::ReadOnlyFilesystem => kind::READ_ONLY_FILESYSTEM,
+            ::std::io::ErrorKind::StaleNetworkFileHandle => {
+                kind::STALE_NETWORK_FILE_HANDLE
+            }
+
+            ::std::io::ErrorKind::InvalidInput => kind::INVALID_INPUT,
+            ::std::io::ErrorKind::InvalidData => kind::INVALID_DATA,
+            ::std::io::ErrorKind::TimedOut => kind::TIMED_OUT,
+            ::std::io::ErrorKind::WriteZero => kind::WRITE_ZERO,
+            ::std::io::ErrorKind::StorageFull => kind::STORAGE_FULL,
+            ::std::io::ErrorKind::NotSeekable => kind::NOT_SEEKABLE,
+            ::std::io::ErrorKind::QuotaExceeded => kind::QUOTA_EXCEEDED,
+            ::std::io::ErrorKind::FileTooLarge => kind::FILE_TOO_LARGE,
+            ::std::io::ErrorKind::ResourceBusy => kind::RESOURCE_BUSY,
+            ::std::io::ErrorKind::ExecutableFileBusy => kind::EXECUTABLE_FILE_BUSY,
+            ::std::io::ErrorKind::Deadlock => kind::DEADLOCK,
+            ::std::io::ErrorKind::CrossesDevices => kind::CROSSES_DEVICES,
+            ::std::io::ErrorKind::TooManyLinks => kind::TOO_MANY_LINKS,
+            ::std::io::ErrorKind::InvalidFilename => kind::INVALID_FILENAME,
+            ::std::io::ErrorKind::ArgumentListTooLong => kind::ARGUMENT_LIST_TOO_LONG,
+            ::std::io::ErrorKind::Interrupted => kind::INTERRUPTED,
+            ::std::io::ErrorKind::Unsupported => kind::UNSUPPORTED,
+            ::std::io::ErrorKind::UnexpectedEof => kind::UNEXPECTED_EOF,
+            ::std::io::ErrorKind::OutOfMemory => kind::OUT_OF_MEMORY,
             _ => kind::OTHER,
         }
 
@@ -293,7 +425,7 @@ impl core::convert::From<std::io::ErrorKind> for ErrorKind {
  * See the [kind] module for error kind constants.
  */
 
-#[derive(Debug)]
+#[derive(::core::fmt::Debug)]
 #[repr(transparent)]
 pub struct Error(ErrorKind);
 
@@ -340,7 +472,7 @@ impl tighterror::Error for Error {
 }
 
 
-impl core::convert::From<ErrorKind> for Error {
+impl ::core::convert::From<ErrorKind> for Error {
     #[inline]
     fn from(kind: ErrorKind) -> Self {
         Self(kind)
@@ -349,16 +481,16 @@ impl core::convert::From<ErrorKind> for Error {
 }
 
 
-impl core::fmt::Display for Error {
+impl ::core::fmt::Display for Error {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.pad(self.kind().display())
     }
 
 }
 
 
-impl core::cmp::PartialEq for Error {
+impl ::core::cmp::PartialEq for Error {
     /// Checks equality based on the error kind only.
     #[inline]
     fn eq(&self, other: &Error) -> bool {
@@ -368,21 +500,21 @@ impl core::cmp::PartialEq for Error {
 }
 
 
-impl<T> core::convert::From<Error> for core::result::Result<T, Error> {
+impl<T> ::core::convert::From<Error> for ::core::result::Result<T, Error> {
     #[inline]
     fn from(err: Error) -> Self {
-        Err(err)
+        ::core::result::Result::Err(err)
     }
 
 }
 
 
-impl core::error::Error for Error {}
+impl ::core::error::Error for Error {}
 
-impl core::convert::From<std::io::Error> for Error {
+impl ::core::convert::From<::std::io::Error> for Error {
     #[inline]
-    fn from(e: std::io::Error) -> Self {
-        Self(e.kind().into())
+    fn from(e: ::std::io::Error) -> Self {
+        Self(::core::convert::Into::into(e.kind()))
     }
 
 }
@@ -578,13 +710,13 @@ mod _p {
     pub const CAT_MAX: R = 0;
     pub const VAR_MASK: R = R::MAX >> (R::BITS as usize - VAR_BITS);
     pub static VAR_MAXES: [R; 1] = [39];
-    const _: () = assert!(KIND_BITS <= R::BITS as usize);
-    const _: () = assert!(CAT_BITS <= usize::BITS as usize);
+    const _: () = ::core::assert!(KIND_BITS <= R::BITS as usize);
+    const _: () = ::core::assert!(CAT_BITS <= usize::BITS as usize);
     pub(super) struct Ident<'a>(pub(super) &'a str);
 
-    impl core::fmt::Debug for Ident<'_> {
+    impl ::core::fmt::Debug for Ident<'_> {
         #[inline]
-        fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
             f.pad(self.0)
         }
 
@@ -748,7 +880,7 @@ mod test {
     #[test]
     fn test_category_uniqueness() {
         use category::*;
-        use std::collections::HashSet;
+        use ::std::collections::HashSet;
         let cats: [ErrorCategory; 1] = [IO];
         let set: HashSet<ErrorCategory> = cats.iter().copied().collect();
         assert_eq!(set.len(), 1);
@@ -909,7 +1041,7 @@ mod test {
     #[test]
     fn test_err_kind_uniqueness() {
         use kind::*;
-        use std::collections::HashSet;
+        use ::std::collections::HashSet;
         let errs: [ErrorKind; 39] = [
             OTHER,
             NOT_FOUND,
@@ -960,7 +1092,7 @@ mod test {
     #[test]
     fn test_err_kind_value_uniqueness() {
         use kind::*;
-        use std::collections::HashSet;
+        use ::std::collections::HashSet;
         let errs: [ErrorKind; 39] = [
             OTHER,
             NOT_FOUND,

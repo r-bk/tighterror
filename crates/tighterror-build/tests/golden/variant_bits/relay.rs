@@ -4,8 +4,16 @@
  *
  * See the [category] module for category constants.
  */
+#[derive(
+    ::core::marker::Copy,
+    ::core::clone::Clone,
+    ::core::cmp::Eq,
+    ::core::cmp::PartialEq,
+    ::core::cmp::Ord,
+    ::core::cmp::PartialOrd,
+    ::core::hash::Hash
+)]
 
-#[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[repr(transparent)]
 pub struct ErrorCategory(_p::R);
 
@@ -37,18 +45,18 @@ impl tighterror::Category for ErrorCategory {
 }
 
 
-impl core::fmt::Display for ErrorCategory {
+impl ::core::fmt::Display for ErrorCategory {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.pad(self.name())
     }
 
 }
 
 
-impl core::fmt::Debug for ErrorCategory {
+impl ::core::fmt::Debug for ErrorCategory {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_tuple("ErrorCategory").field(&_p::Ident(self.name())).finish()
     }
 
@@ -60,14 +68,22 @@ impl core::fmt::Debug for ErrorCategory {
  *
  * See the [kind] module for error kind constants.
  */
+#[derive(
+    ::core::marker::Copy,
+    ::core::clone::Clone,
+    ::core::cmp::Eq,
+    ::core::cmp::PartialEq,
+    ::core::cmp::Ord,
+    ::core::cmp::PartialOrd,
+    ::core::hash::Hash
+)]
 
-#[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[repr(transparent)]
-pub struct ErrorKind(core::num::NonZero<_p::R>);
+pub struct ErrorKind(::core::num::NonZero<_p::R>);
 
 impl ErrorKind {
     const fn new(cat: ErrorCategory, variant: _p::R) -> Self {
-        Self(core::num::NonZero::new(cat.0 << _p::VAR_BITS | variant).unwrap())
+        Self(::core::num::NonZero::new(cat.0 << _p::VAR_BITS | variant).unwrap())
     }
 
     const WRAPPED_BITS: [usize; 1] = [
@@ -76,12 +92,12 @@ impl ErrorKind {
 
 
     #[inline]
-    fn wrapped_kind<K>(variant: _p::R) -> Option<K>
+    fn wrapped_kind<K>(variant: _p::R) -> ::core::option::Option<K>
     where
         K: tighterror::Kind,
-        K::R: core::convert::TryFrom<_p::R>,
+        K::R: ::core::convert::TryFrom<_p::R>,
     {
-        <K::R as core::convert::TryFrom<_p::R>>::try_from(variant)
+        <K::R as ::core::convert::TryFrom<_p::R>>::try_from(variant)
             .ok()
             .and_then(K::from_value)
     }
@@ -89,16 +105,16 @@ impl ErrorKind {
 
     /// Returns the wrapped error kind of type `K`, or `None` for a kind of another category.
     #[inline]
-    pub fn wrapped<K>(&self) -> Option<K>
+    pub fn wrapped<K>(&self) -> ::core::option::Option<K>
     where
         Self: tighterror::Wraps<K>,
         K: tighterror::Kind,
-        K::R: core::convert::TryFrom<_p::R>,
+        K::R: ::core::convert::TryFrom<_p::R>,
     {
         if self.category() == <Self as tighterror::Wraps<K>>::CATEGORY {
             Self::wrapped_kind(self.variant_value())
         } else {
-            None
+            ::core::option::Option::None
         }
 
     }
@@ -154,22 +170,22 @@ impl ErrorKind {
 
     /// Creates an error kind from a raw value of the underlying Rust type.
     #[inline]
-    pub fn from_value(value: _p::R) -> Option<Self> {
+    pub fn from_value(value: _p::R) -> ::core::option::Option<Self> {
         let cat = value >> _p::VAR_BITS;
         let variant = value & _p::VAR_MASK;
         match ErrorCategory::new(cat) {
             category::TEXT => {
                 Self::wrapped_kind::<test_wrap_text::errors::ErrorKind>(variant)?;
-                core::num::NonZero::new(value).map(Self)
+                ::core::num::NonZero::new(value).map(Self)
             }
 
             _ => {
                 if cat <= _p::CAT_MAX && variant != 0
                     && variant <= _p::VAR_MAXES[cat as usize]
                 {
-                    core::num::NonZero::new(value).map(Self)
+                    ::core::num::NonZero::new(value).map(Self)
                 } else {
-                    None
+                    ::core::option::Option::None
                 }
 
             }
@@ -205,25 +221,25 @@ impl tighterror::Kind for ErrorKind {
 
 
     #[inline]
-    fn from_value(value: Self::R) -> Option<Self> {
+    fn from_value(value: Self::R) -> ::core::option::Option<Self> {
         Self::from_value(value)
     }
 
 }
 
 
-impl core::fmt::Display for ErrorKind {
+impl ::core::fmt::Display for ErrorKind {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.pad(self.name())
     }
 
 }
 
 
-impl core::fmt::Debug for ErrorKind {
+impl ::core::fmt::Debug for ErrorKind {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("ErrorKind")
             .field("cat", &_p::Ident(self.category().name()))
             .field("var", &_p::Ident(self.name()))
@@ -234,10 +250,10 @@ impl core::fmt::Debug for ErrorKind {
 }
 
 
-impl<T> core::convert::From<ErrorKind> for core::result::Result<T, Error> {
+impl<T> ::core::convert::From<ErrorKind> for ::core::result::Result<T, Error> {
     #[inline]
     fn from(v: ErrorKind) -> Self {
-        Err(v.into())
+        ::core::result::Result::Err(::core::convert::Into::into(v))
     }
 
 }
@@ -248,7 +264,7 @@ impl tighterror::Wraps<test_wrap_text::errors::ErrorKind> for ErrorKind {
 }
 
 
-impl core::convert::From<test_wrap_text::errors::ErrorKind> for ErrorKind {
+impl ::core::convert::From<test_wrap_text::errors::ErrorKind> for ErrorKind {
     #[inline]
     fn from(k: test_wrap_text::errors::ErrorKind) -> Self {
         Self::new(category::TEXT, tighterror::Kind::value(&k) as _p::R)
@@ -263,7 +279,7 @@ impl core::convert::From<test_wrap_text::errors::ErrorKind> for ErrorKind {
  * See the [kind] module for error kind constants.
  */
 
-#[derive(Debug)]
+#[derive(::core::fmt::Debug)]
 #[repr(transparent)]
 pub struct Error(ErrorKind);
 
@@ -310,7 +326,7 @@ impl tighterror::Error for Error {
 }
 
 
-impl core::convert::From<ErrorKind> for Error {
+impl ::core::convert::From<ErrorKind> for Error {
     #[inline]
     fn from(kind: ErrorKind) -> Self {
         Self(kind)
@@ -319,15 +335,15 @@ impl core::convert::From<ErrorKind> for Error {
 }
 
 
-impl core::fmt::Display for Error {
+impl ::core::fmt::Display for Error {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         match self.category() {
             category::TEXT => {
-                let e = <test_wrap_text::errors::Error as core::convert::From<
+                let e = <test_wrap_text::errors::Error as ::core::convert::From<
                     test_wrap_text::errors::ErrorKind,
                 >>::from(self.0.wrapped().unwrap());
-                core::fmt::Display::fmt(&e, f)
+                ::core::fmt::Display::fmt(&e, f)
             }
 
             _ => f.pad(self.kind().display()),
@@ -338,7 +354,7 @@ impl core::fmt::Display for Error {
 }
 
 
-impl core::cmp::PartialEq for Error {
+impl ::core::cmp::PartialEq for Error {
     /// Checks equality based on the error kind only.
     #[inline]
     fn eq(&self, other: &Error) -> bool {
@@ -348,23 +364,23 @@ impl core::cmp::PartialEq for Error {
 }
 
 
-impl<T> core::convert::From<Error> for core::result::Result<T, Error> {
+impl<T> ::core::convert::From<Error> for ::core::result::Result<T, Error> {
     #[inline]
     fn from(err: Error) -> Self {
-        Err(err)
+        ::core::result::Result::Err(err)
     }
 
 }
 
 
-impl core::error::Error for Error {}
+impl ::core::error::Error for Error {}
 
 const _: fn(&test_wrap_text::errors::Error) -> test_wrap_text::errors::ErrorKind = <test_wrap_text::errors::Error as tighterror::Error>::kind;
 
-impl core::convert::From<test_wrap_text::errors::Error> for Error {
+impl ::core::convert::From<test_wrap_text::errors::Error> for Error {
     #[inline]
     fn from(e: test_wrap_text::errors::Error) -> Self {
-        Self(tighterror::Error::kind(&e).into())
+        Self(::core::convert::Into::into(tighterror::Error::kind(&e)))
     }
 
 }
@@ -397,17 +413,17 @@ mod _p {
     pub const CAT_BITS: usize = 1;
     pub const VAR_BITS: usize = var_bits(8, &super::ErrorKind::WRAPPED_BITS);
     pub const KIND_BITS: usize = CAT_BITS + VAR_BITS;
-    pub type R = <tighterror::Bits<KIND_BITS> as tighterror::Repr>::R;
+    pub type R = <::tighterror::Bits<KIND_BITS> as ::tighterror::Repr>::R;
     pub const CAT_MAX: R = 1;
     pub const VAR_MASK: R = R::MAX >> (R::BITS as usize - VAR_BITS);
     pub static VAR_MAXES: [R; 2] = [0, 1];
     pub const CAT_MASK: R = (R::MAX >> (R::BITS as usize - CAT_BITS)) << VAR_BITS;
-    const _: () = assert!(KIND_BITS <= R::BITS as usize);
-    const _: () = assert!(
+    const _: () = ::core::assert!(KIND_BITS <= R::BITS as usize);
+    const _: () = ::core::assert!(
         VAR_BITS == 8,
         "module `relay`: `variant-bits 8` holds fewer bits than the wrapped error kinds need"
     );
-    const _: () = assert!(CAT_BITS <= usize::BITS as usize);
+    const _: () = ::core::assert!(CAT_BITS <= usize::BITS as usize);
 
     const fn var_bits(own: usize, wrapped: &[usize]) -> usize {
         let mut bits = own;
@@ -425,9 +441,9 @@ mod _p {
 
     pub(super) struct Ident<'a>(pub(super) &'a str);
 
-    impl core::fmt::Debug for Ident<'_> {
+    impl ::core::fmt::Debug for Ident<'_> {
         #[inline]
-        fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
             f.pad(self.0)
         }
 
@@ -483,7 +499,7 @@ mod test {
     #[test]
     fn test_category_uniqueness() {
         use category::*;
-        use std::collections::HashSet;
+        use ::std::collections::HashSet;
         let cats: [ErrorCategory; 2] = [TEXT, IO];
         let set: HashSet<ErrorCategory> = cats.iter().copied().collect();
         assert_eq!(set.len(), 2);
@@ -519,7 +535,7 @@ mod test {
     #[test]
     fn test_err_kind_uniqueness() {
         use kind::*;
-        use std::collections::HashSet;
+        use ::std::collections::HashSet;
         let errs: [ErrorKind; 1] = [NOT_FOUND];
         let set: HashSet<ErrorKind> = errs.iter().copied().collect();
         assert_eq!(set.len(), 1);
@@ -529,7 +545,7 @@ mod test {
     #[test]
     fn test_err_kind_value_uniqueness() {
         use kind::*;
-        use std::collections::HashSet;
+        use ::std::collections::HashSet;
         let errs: [ErrorKind; 1] = [NOT_FOUND];
         let set: HashSet<_p::R> = errs.iter().map(|ec| ec.value()).collect();
         assert_eq!(set.len(), 1);

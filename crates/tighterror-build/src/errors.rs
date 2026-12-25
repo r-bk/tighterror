@@ -5,8 +5,15 @@
  *
  * See the [category] module for category constants.
  */
-
-#[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[derive(
+    ::core::marker::Copy,
+    ::core::clone::Clone,
+    ::core::cmp::Eq,
+    ::core::cmp::PartialEq,
+    ::core::cmp::Ord,
+    ::core::cmp::PartialOrd,
+    ::core::hash::Hash,
+)]
 #[repr(transparent)]
 pub struct TbErrorCategory(_p::R);
 
@@ -33,16 +40,16 @@ impl tighterror::Category for TbErrorCategory {
     }
 }
 
-impl core::fmt::Display for TbErrorCategory {
+impl ::core::fmt::Display for TbErrorCategory {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.pad(self.name())
     }
 }
 
-impl core::fmt::Debug for TbErrorCategory {
+impl ::core::fmt::Debug for TbErrorCategory {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_tuple("TbErrorCategory")
             .field(&_p::Ident(self.name()))
             .finish()
@@ -54,14 +61,21 @@ impl core::fmt::Debug for TbErrorCategory {
  *
  * See the [kind] module for error kind constants.
  */
-
-#[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[derive(
+    ::core::marker::Copy,
+    ::core::clone::Clone,
+    ::core::cmp::Eq,
+    ::core::cmp::PartialEq,
+    ::core::cmp::Ord,
+    ::core::cmp::PartialOrd,
+    ::core::hash::Hash,
+)]
 #[repr(transparent)]
-pub struct TbErrorKind(core::num::NonZero<_p::R>);
+pub struct TbErrorKind(::core::num::NonZero<_p::R>);
 
 impl TbErrorKind {
     const fn new(cat: TbErrorCategory, variant: _p::R) -> Self {
-        Self(core::num::NonZero::new(cat.0 << _p::VAR_BITS | variant).unwrap())
+        Self(::core::num::NonZero::new(cat.0 << _p::VAR_BITS | variant).unwrap())
     }
 
     #[inline]
@@ -99,13 +113,13 @@ impl TbErrorKind {
 
     /// Creates an error kind from a raw value of the underlying Rust type.
     #[inline]
-    pub fn from_value(value: _p::R) -> Option<Self> {
+    pub fn from_value(value: _p::R) -> ::core::option::Option<Self> {
         let cat = value >> _p::VAR_BITS;
         let variant = value & _p::VAR_MASK;
         if cat <= _p::CAT_MAX && variant != 0 && variant <= _p::VAR_MAXES[cat as usize] {
-            core::num::NonZero::new(value).map(Self)
+            ::core::num::NonZero::new(value).map(Self)
         } else {
-            None
+            ::core::option::Option::None
         }
     }
 }
@@ -131,21 +145,21 @@ impl tighterror::Kind for TbErrorKind {
     }
 
     #[inline]
-    fn from_value(value: Self::R) -> Option<Self> {
+    fn from_value(value: Self::R) -> ::core::option::Option<Self> {
         Self::from_value(value)
     }
 }
 
-impl core::fmt::Display for TbErrorKind {
+impl ::core::fmt::Display for TbErrorKind {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.pad(self.name())
     }
 }
 
-impl core::fmt::Debug for TbErrorKind {
+impl ::core::fmt::Debug for TbErrorKind {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("TbErrorKind")
             .field("cat", &_p::Ident(self.category().name()))
             .field("var", &_p::Ident(self.name()))
@@ -154,10 +168,10 @@ impl core::fmt::Debug for TbErrorKind {
     }
 }
 
-impl<T> core::convert::From<TbErrorKind> for core::result::Result<T, TbError> {
+impl<T> ::core::convert::From<TbErrorKind> for ::core::result::Result<T, TbError> {
     #[inline]
     fn from(v: TbErrorKind) -> Self {
-        Err(v.into())
+        ::core::result::Result::Err(::core::convert::Into::into(v))
     }
 }
 
@@ -167,7 +181,7 @@ impl<T> core::convert::From<TbErrorKind> for core::result::Result<T, TbError> {
  * See the [kind] module for error kind constants.
  */
 
-#[derive(Debug)]
+#[derive(::core::fmt::Debug)]
 #[repr(transparent)]
 pub struct TbError(TbErrorKind);
 
@@ -207,21 +221,21 @@ impl tighterror::Error for TbError {
     }
 }
 
-impl core::convert::From<TbErrorKind> for TbError {
+impl ::core::convert::From<TbErrorKind> for TbError {
     #[inline]
     fn from(kind: TbErrorKind) -> Self {
         Self(kind)
     }
 }
 
-impl core::fmt::Display for TbError {
+impl ::core::fmt::Display for TbError {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.pad(self.kind().display())
     }
 }
 
-impl core::cmp::PartialEq for TbError {
+impl ::core::cmp::PartialEq for TbError {
     /// Checks equality based on the error kind only.
     #[inline]
     fn eq(&self, other: &TbError) -> bool {
@@ -229,14 +243,14 @@ impl core::cmp::PartialEq for TbError {
     }
 }
 
-impl<T> core::convert::From<TbError> for core::result::Result<T, TbError> {
+impl<T> ::core::convert::From<TbError> for ::core::result::Result<T, TbError> {
     #[inline]
     fn from(err: TbError) -> Self {
-        Err(err)
+        ::core::result::Result::Err(err)
     }
 }
 
-impl core::error::Error for TbError {}
+impl ::core::error::Error for TbError {}
 
 mod _cn {
     pub const PARSER: &str = "PARSER";
@@ -417,13 +431,13 @@ mod _p {
     pub const VAR_MASK: R = R::MAX >> (R::BITS as usize - VAR_BITS);
     pub static VAR_MAXES: [R; 2] = [19, 12];
     pub const CAT_MASK: R = (R::MAX >> (R::BITS as usize - CAT_BITS)) << VAR_BITS;
-    const _: () = assert!(KIND_BITS <= R::BITS as usize);
-    const _: () = assert!(CAT_BITS <= usize::BITS as usize);
+    const _: () = ::core::assert!(KIND_BITS <= R::BITS as usize);
+    const _: () = ::core::assert!(CAT_BITS <= usize::BITS as usize);
     pub(super) struct Ident<'a>(pub(super) &'a str);
 
-    impl core::fmt::Debug for Ident<'_> {
+    impl ::core::fmt::Debug for Ident<'_> {
         #[inline]
-        fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
             f.pad(self.0)
         }
     }

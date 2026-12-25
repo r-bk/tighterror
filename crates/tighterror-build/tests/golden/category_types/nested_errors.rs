@@ -4,8 +4,16 @@
  *
  * See the [category] module for category constants.
  */
+#[derive(
+    ::core::marker::Copy,
+    ::core::clone::Clone,
+    ::core::cmp::Eq,
+    ::core::cmp::PartialEq,
+    ::core::cmp::Ord,
+    ::core::cmp::PartialOrd,
+    ::core::hash::Hash
+)]
 
-#[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[repr(transparent)]
 pub struct ErrorCategory(_p::R);
 
@@ -37,18 +45,18 @@ impl tighterror::Category for ErrorCategory {
 }
 
 
-impl core::fmt::Display for ErrorCategory {
+impl ::core::fmt::Display for ErrorCategory {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.pad(self.name())
     }
 
 }
 
 
-impl core::fmt::Debug for ErrorCategory {
+impl ::core::fmt::Debug for ErrorCategory {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_tuple("ErrorCategory").field(&_p::Ident(self.name())).finish()
     }
 
@@ -60,14 +68,22 @@ impl core::fmt::Debug for ErrorCategory {
  *
  * See the [kind] module for error kind constants.
  */
+#[derive(
+    ::core::marker::Copy,
+    ::core::clone::Clone,
+    ::core::cmp::Eq,
+    ::core::cmp::PartialEq,
+    ::core::cmp::Ord,
+    ::core::cmp::PartialOrd,
+    ::core::hash::Hash
+)]
 
-#[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[repr(transparent)]
-pub struct ErrorKind(core::num::NonZero<_p::R>);
+pub struct ErrorKind(::core::num::NonZero<_p::R>);
 
 impl ErrorKind {
     const fn new(cat: ErrorCategory, variant: _p::R) -> Self {
-        Self(core::num::NonZero::new(cat.0 << _p::VAR_BITS | variant).unwrap())
+        Self(::core::num::NonZero::new(cat.0 << _p::VAR_BITS | variant).unwrap())
     }
 
 
@@ -112,13 +128,13 @@ impl ErrorKind {
 
     /// Creates an error kind from a raw value of the underlying Rust type.
     #[inline]
-    pub fn from_value(value: _p::R) -> Option<Self> {
+    pub fn from_value(value: _p::R) -> ::core::option::Option<Self> {
         let cat = value >> _p::VAR_BITS;
         let variant = value & _p::VAR_MASK;
         if cat <= _p::CAT_MAX && variant != 0 && variant <= _p::VAR_MAXES[cat as usize] {
-            core::num::NonZero::new(value).map(Self)
+            ::core::num::NonZero::new(value).map(Self)
         } else {
-            None
+            ::core::option::Option::None
         }
 
     }
@@ -150,25 +166,25 @@ impl tighterror::Kind for ErrorKind {
 
 
     #[inline]
-    fn from_value(value: Self::R) -> Option<Self> {
+    fn from_value(value: Self::R) -> ::core::option::Option<Self> {
         Self::from_value(value)
     }
 
 }
 
 
-impl core::fmt::Display for ErrorKind {
+impl ::core::fmt::Display for ErrorKind {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.pad(self.name())
     }
 
 }
 
 
-impl core::fmt::Debug for ErrorKind {
+impl ::core::fmt::Debug for ErrorKind {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("ErrorKind")
             .field("cat", &_p::Ident(self.category().name()))
             .field("var", &_p::Ident(self.name()))
@@ -179,10 +195,10 @@ impl core::fmt::Debug for ErrorKind {
 }
 
 
-impl<T> core::convert::From<ErrorKind> for core::result::Result<T, Error> {
+impl<T> ::core::convert::From<ErrorKind> for ::core::result::Result<T, Error> {
     #[inline]
     fn from(v: ErrorKind) -> Self {
-        Err(v.into())
+        ::core::result::Result::Err(::core::convert::Into::into(v))
     }
 
 }
@@ -194,7 +210,7 @@ impl<T> core::convert::From<ErrorKind> for core::result::Result<T, Error> {
  * See the [kind] module for error kind constants.
  */
 
-#[derive(Debug)]
+#[derive(::core::fmt::Debug)]
 #[repr(transparent)]
 pub struct Error(ErrorKind);
 
@@ -241,7 +257,7 @@ impl tighterror::Error for Error {
 }
 
 
-impl core::convert::From<ErrorKind> for Error {
+impl ::core::convert::From<ErrorKind> for Error {
     #[inline]
     fn from(kind: ErrorKind) -> Self {
         Self(kind)
@@ -250,16 +266,16 @@ impl core::convert::From<ErrorKind> for Error {
 }
 
 
-impl core::fmt::Display for Error {
+impl ::core::fmt::Display for Error {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.pad(self.kind().display())
     }
 
 }
 
 
-impl core::cmp::PartialEq for Error {
+impl ::core::cmp::PartialEq for Error {
     /// Checks equality based on the error kind only.
     #[inline]
     fn eq(&self, other: &Error) -> bool {
@@ -269,17 +285,17 @@ impl core::cmp::PartialEq for Error {
 }
 
 
-impl<T> core::convert::From<Error> for core::result::Result<T, Error> {
+impl<T> ::core::convert::From<Error> for ::core::result::Result<T, Error> {
     #[inline]
     fn from(err: Error) -> Self {
-        Err(err)
+        ::core::result::Result::Err(err)
     }
 
 }
 
 
 /// Error type of the Parser category.
-#[derive(Debug)]
+#[derive(::core::fmt::Debug)]
 #[non_exhaustive]
 #[allow(clippy::enum_variant_names)]
 pub enum ParserError {
@@ -329,16 +345,16 @@ impl tighterror::Error for ParserError {
 }
 
 
-impl core::fmt::Display for ParserError {
+impl ::core::fmt::Display for ParserError {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.pad(self.kind().display())
     }
 
 }
 
 
-impl core::convert::From<ParserError> for ErrorKind {
+impl ::core::convert::From<ParserError> for ErrorKind {
     #[inline]
     fn from(e: ParserError) -> Self {
         e.kind()
@@ -347,7 +363,7 @@ impl core::convert::From<ParserError> for ErrorKind {
 }
 
 
-impl core::convert::From<ParserError> for Error {
+impl ::core::convert::From<ParserError> for Error {
     #[inline]
     fn from(e: ParserError) -> Self {
         Self(e.kind())
@@ -356,26 +372,26 @@ impl core::convert::From<ParserError> for Error {
 }
 
 
-impl<T> core::convert::From<ParserError> for core::result::Result<T, ParserError> {
+impl<T> ::core::convert::From<ParserError> for ::core::result::Result<T, ParserError> {
     #[inline]
     fn from(e: ParserError) -> Self {
-        Err(e)
+        ::core::result::Result::Err(e)
     }
 
 }
 
 
-impl<T> core::convert::From<ParserError> for core::result::Result<T, Error> {
+impl<T> ::core::convert::From<ParserError> for ::core::result::Result<T, Error> {
     #[inline]
     fn from(e: ParserError) -> Self {
-        Err(e.into())
+        ::core::result::Result::Err(::core::convert::Into::into(e))
     }
 
 }
 
 
 /// Error type of the Processor category.
-#[derive(Debug)]
+#[derive(::core::fmt::Debug)]
 #[non_exhaustive]
 #[allow(clippy::enum_variant_names)]
 pub enum ProcessorError {
@@ -425,16 +441,16 @@ impl tighterror::Error for ProcessorError {
 }
 
 
-impl core::fmt::Display for ProcessorError {
+impl ::core::fmt::Display for ProcessorError {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.pad(self.kind().display())
     }
 
 }
 
 
-impl core::convert::From<ProcessorError> for ErrorKind {
+impl ::core::convert::From<ProcessorError> for ErrorKind {
     #[inline]
     fn from(e: ProcessorError) -> Self {
         e.kind()
@@ -443,7 +459,7 @@ impl core::convert::From<ProcessorError> for ErrorKind {
 }
 
 
-impl core::convert::From<ProcessorError> for Error {
+impl ::core::convert::From<ProcessorError> for Error {
     #[inline]
     fn from(e: ProcessorError) -> Self {
         Self(e.kind())
@@ -452,26 +468,28 @@ impl core::convert::From<ProcessorError> for Error {
 }
 
 
-impl<T> core::convert::From<ProcessorError> for core::result::Result<T, ProcessorError> {
+impl<T> ::core::convert::From<ProcessorError>
+for ::core::result::Result<T, ProcessorError> {
+
     #[inline]
     fn from(e: ProcessorError) -> Self {
-        Err(e)
+        ::core::result::Result::Err(e)
     }
 
 }
 
 
-impl<T> core::convert::From<ProcessorError> for core::result::Result<T, Error> {
+impl<T> ::core::convert::From<ProcessorError> for ::core::result::Result<T, Error> {
     #[inline]
     fn from(e: ProcessorError) -> Self {
-        Err(e.into())
+        ::core::result::Result::Err(::core::convert::Into::into(e))
     }
 
 }
 
 
 /// Error type of the Net category.
-#[derive(Debug)]
+#[derive(::core::fmt::Debug)]
 #[non_exhaustive]
 #[allow(clippy::enum_variant_names)]
 pub enum NetError<'h, 'p> {
@@ -539,16 +557,16 @@ impl<'h, 'p> tighterror::Error for NetError<'h, 'p> {
 }
 
 
-impl<'h, 'p> core::fmt::Display for NetError<'h, 'p> {
+impl<'h, 'p> ::core::fmt::Display for NetError<'h, 'p> {
     #[inline]
-    fn fmt(&self, f_: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f_: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         match self {
             Self::Refused { peer, port } => {
-                core::write!(f_, "{peer} refused the connection to port {port}")
+                ::core::write!(f_, "{peer} refused the connection to port {port}")
             }
 
             Self::SlowHost { host, width } => {
-                core::write!(f_, "[{host:>width$}] answers too slowly")
+                ::core::write!(f_, "[{host:>width$}] answers too slowly")
             }
 
         }
@@ -558,7 +576,7 @@ impl<'h, 'p> core::fmt::Display for NetError<'h, 'p> {
 }
 
 
-impl<'h, 'p> core::convert::From<NetError<'h, 'p>> for ErrorKind {
+impl<'h, 'p> ::core::convert::From<NetError<'h, 'p>> for ErrorKind {
     #[inline]
     fn from(e: NetError<'h, 'p>) -> Self {
         e.kind()
@@ -567,7 +585,7 @@ impl<'h, 'p> core::convert::From<NetError<'h, 'p>> for ErrorKind {
 }
 
 
-impl<'h, 'p> core::convert::From<NetError<'h, 'p>> for Error {
+impl<'h, 'p> ::core::convert::From<NetError<'h, 'p>> for Error {
     #[inline]
     fn from(e: NetError<'h, 'p>) -> Self {
         Self(e.kind())
@@ -576,23 +594,23 @@ impl<'h, 'p> core::convert::From<NetError<'h, 'p>> for Error {
 }
 
 
-impl<'h, 'p, T> core::convert::From<NetError<'h, 'p>>
-for core::result::Result<T, NetError<'h, 'p>> {
+impl<'h, 'p, T> ::core::convert::From<NetError<'h, 'p>>
+for ::core::result::Result<T, NetError<'h, 'p>> {
 
     #[inline]
     fn from(e: NetError<'h, 'p>) -> Self {
-        Err(e)
+        ::core::result::Result::Err(e)
     }
 
 }
 
 
-impl<'h, 'p, T> core::convert::From<NetError<'h, 'p>>
-for core::result::Result<T, Error> {
+impl<'h, 'p, T> ::core::convert::From<NetError<'h, 'p>>
+for ::core::result::Result<T, Error> {
 
     #[inline]
     fn from(e: NetError<'h, 'p>) -> Self {
-        Err(e.into())
+        ::core::result::Result::Err(::core::convert::Into::into(e))
     }
 
 }
@@ -653,13 +671,13 @@ mod _p {
     pub const VAR_MASK: R = R::MAX >> (R::BITS as usize - VAR_BITS);
     pub static VAR_MAXES: [R; 3] = [1, 1, 2];
     pub const CAT_MASK: R = (R::MAX >> (R::BITS as usize - CAT_BITS)) << VAR_BITS;
-    const _: () = assert!(KIND_BITS <= R::BITS as usize);
-    const _: () = assert!(CAT_BITS <= usize::BITS as usize);
+    const _: () = ::core::assert!(KIND_BITS <= R::BITS as usize);
+    const _: () = ::core::assert!(CAT_BITS <= usize::BITS as usize);
     pub(super) struct Ident<'a>(pub(super) &'a str);
 
-    impl core::fmt::Debug for Ident<'_> {
+    impl ::core::fmt::Debug for Ident<'_> {
         #[inline]
-        fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
             f.pad(self.0)
         }
 
@@ -751,7 +769,7 @@ mod test {
     #[test]
     fn test_category_uniqueness() {
         use category::*;
-        use std::collections::HashSet;
+        use ::std::collections::HashSet;
         let cats: [ErrorCategory; 3] = [PARSER, PROCESSOR, NET];
         let set: HashSet<ErrorCategory> = cats.iter().copied().collect();
         assert_eq!(set.len(), 3);
@@ -796,7 +814,7 @@ mod test {
     #[test]
     fn test_err_kind_uniqueness() {
         use kind::*;
-        use std::collections::HashSet;
+        use ::std::collections::HashSet;
         let errs: [ErrorKind; 4] = [
             parser::BAD_FILE,
             processor::BAD_FILE,
@@ -812,7 +830,7 @@ mod test {
     #[test]
     fn test_err_kind_value_uniqueness() {
         use kind::*;
-        use std::collections::HashSet;
+        use ::std::collections::HashSet;
         let errs: [ErrorKind; 4] = [
             parser::BAD_FILE,
             processor::BAD_FILE,
