@@ -2,7 +2,7 @@ use crate::{
     common::casing,
     spec::{
         ErrorSpec, OverridableErrorSpec,
-        definitions::{CATEGORY_TYPE_SUFFIX, FIRST_ERROR_NUMBER},
+        definitions::{CATEGORY_TYPE_SUFFIX, DEFAULT_IO_ERROR, FIRST_ERROR_NUMBER},
     },
 };
 use convert_case::Case::{Snake, UpperCamel, UpperSnake};
@@ -21,6 +21,7 @@ pub struct CategorySpec {
     /// A custom name for the category type
     pub category_type_name: Option<String>,
     pub number: Option<usize>,
+    pub io_error: Option<bool>,
 }
 
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -55,6 +56,10 @@ impl CategorySpec {
 
     pub fn has_error_holes(&self) -> bool {
         self.error_number_max() != self.errors.len()
+    }
+
+    pub fn io_error(&self) -> bool {
+        self.io_error.unwrap_or(DEFAULT_IO_ERROR)
     }
 
     pub fn lifetimes(&self) -> Vec<String> {

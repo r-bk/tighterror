@@ -9,6 +9,9 @@ pub use category::*;
 
 pub mod definitions;
 
+mod io_error;
+pub use io_error::*;
+
 mod main;
 pub use main::*;
 

@@ -169,6 +169,7 @@ impl ModuleSpec {
 
     pub fn cat_has_category_type(&self, c: &CategorySpec) -> bool {
         c.wrapped.is_none()
+            && !c.io_error()
             && c.category_type
                 .or(self.category_type)
                 .unwrap_or(DEFAULT_CATEGORY_TYPE)

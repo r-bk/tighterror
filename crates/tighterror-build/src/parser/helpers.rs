@@ -3,7 +3,7 @@ use crate::{
     common::{casing, format_args},
     errors::{TbError, kind::*},
     parser::kws,
-    spec::{FieldSpec, ModuleSpec, definitions::MAX_NUMBER},
+    spec::{FieldSpec, MainSpec, ModuleSpec, definitions::MAX_NUMBER},
 };
 use convert_case::Case;
 use regex::Regex;
@@ -370,6 +370,33 @@ pub fn check_explicit_layout(m: &ModuleSpec) -> Result<(), TbError> {
         .is_empty()
         .then_some(())
         .ok_or_else(|| MISSING_ATTRIBUTE.into())
+}
+
+pub fn check_io_error(main: &MainSpec, m: &ModuleSpec) -> Result<(), TbError> {
+    let mut categories = m.categories.iter().filter(|c| c.io_error());
+    let Some(c) = categories.next() else {
+        return Ok(());
+    };
+    if main.no_std() {
+        log::error!(
+            "category `{}` sets `{}`, which needs `std`, while the root sets `{}`",
+            c.name,
+            kws::IO_ERROR,
+            kws::NO_STD
+        );
+        return BAD_OBJECT_ATTRIBUTE.into();
+    }
+    if let Some(other) = categories.next() {
+        log::error!(
+            "categories `{}` and `{}` of module `{}` both set `{}`",
+            c.name,
+            other.name,
+            m.name(),
+            kws::IO_ERROR
+        );
+        return BAD_OBJECT_ATTRIBUTE.into();
+    }
+    Ok(())
 }
 
 fn check_flat_kinds(m: &ModuleSpec) -> Result<(), TbError> {
