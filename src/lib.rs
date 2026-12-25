@@ -182,8 +182,8 @@
 //! A module keeps the numeric value of every *error kind* of its own when it
 //! sets the `variant-bits` [module setting][module-settings] and keeps the
 //! [numbers] of its categories and errors. A wrapped *error kind* keeps its
-//! value when the wrapped module keeps its own too. A crate may then store
-//! the values, or send them to another program.
+//! value when the wrapped module keeps its own too. Storing the values is
+//! still discouraged, see [`Kind::value`].
 //!
 //! The `explicit-layout` [module setting][module-settings] makes the
 //! generation fail unless a module sets `repr`, `variant-bits` and the `num`
