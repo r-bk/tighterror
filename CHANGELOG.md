@@ -29,6 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   their full path, so a generated file kept in source control changes when it
   is regenerated.
 
+  A crate on the 2015 edition has to declare `extern crate tighterror;` and,
+  unless it is `#![no_std]`, `extern crate core;` in its root.
+
 ## [0.1.1], [b-0.1.1], [c-0.1.1] - 2026-12-25
 
 ### Changed
