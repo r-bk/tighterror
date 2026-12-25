@@ -228,19 +228,15 @@ fn update_module(code: &str, path: &Path, rustfmt: bool) -> Result<(), TbError> 
         _ => Path::new("."),
     };
 
-    let tmp_file = tempfile::Builder::new()
+    let (tmp_file, tmp_path) = tempfile::Builder::new()
         .prefix(TMP_FILE_PFX)
         .suffix(TMP_FILE_SFX)
         .tempfile_in(dir)
         .map_err(|e| {
             error!("failed to create a temporary file [dir={:?}]: {e}", dir);
             TbError::from(FAILED_TO_WRITE_OUTPUT_FILE)
-        })?;
-
-    let (tmp_file, tmp_path) = tmp_file.keep().map_err(|e| {
-        error!("failed to keep the temporary file: {e}");
-        TbError::from(FAILED_TO_WRITE_OUTPUT_FILE)
-    })?;
+        })?
+        .into_parts();
 
     write_and_format(code, &tmp_path, tmp_file, rustfmt)?;
 
