@@ -56,6 +56,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   }
   ```
 
+### Fixed
+
+- the generated unit tests compile in a crate on the 2018 edition.
+
 ## [0.0.25], [b-0.0.25], [c-0.0.25] - 2026-11-30
 
 A backward incompatible release that replaces variant types with category
