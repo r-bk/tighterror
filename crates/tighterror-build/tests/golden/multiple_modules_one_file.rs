@@ -184,7 +184,7 @@ pub mod internal_errors {
     }
 
 
-    impl<T> core::convert::From<ErrorKind> for Result<T, Error> {
+    impl<T> core::convert::From<ErrorKind> for core::result::Result<T, Error> {
         #[inline]
         fn from(v: ErrorKind) -> Self {
             Err(v.into())
@@ -705,7 +705,7 @@ pub mod errors {
     }
 
 
-    impl<T> core::convert::From<McErrorKind> for Result<T, McError> {
+    impl<T> core::convert::From<McErrorKind> for core::result::Result<T, McError> {
         #[inline]
         fn from(v: McErrorKind) -> Self {
             Err(v.into())

@@ -246,7 +246,7 @@ impl core::fmt::Debug for ErrorKind {
 }
 
 
-impl<T> core::convert::From<ErrorKind> for Result<T, Error> {
+impl<T> core::convert::From<ErrorKind> for core::result::Result<T, Error> {
     #[inline]
     fn from(v: ErrorKind) -> Self {
         Err(v.into())

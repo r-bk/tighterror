@@ -169,7 +169,7 @@ impl core::fmt::Debug for McErrorKind {
 }
 
 
-impl<T> core::convert::From<McErrorKind> for Result<T, McError> {
+impl<T> core::convert::From<McErrorKind> for core::result::Result<T, McError> {
     #[inline]
     fn from(v: McErrorKind) -> Self {
         Err(v.into())

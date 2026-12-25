@@ -396,7 +396,7 @@ impl<'a> ModuleGenerator<'a> {
         let categories_mod = categories_mod_ident();
         let result_from_err_kind = if self.module.result_from_err_kind() {
             quote! {
-                impl<T> core::convert::From<#err_kind_name> for Result<T, #err_name> {
+                impl<T> core::convert::From<#err_kind_name> for core::result::Result<T, #err_name> {
                     #[inline]
                     fn from(v: #err_kind_name) -> Self {
                         Err(v.into())
