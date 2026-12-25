@@ -5,5 +5,8 @@
 
 /// Crate errors.
 pub mod errors {
+    // the crate depends on tighterror under another name
+    use renamed_tighterror as tighterror;
+
     tighterror::include_errors!(errors);
 }
