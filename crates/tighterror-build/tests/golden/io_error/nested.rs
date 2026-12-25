@@ -300,7 +300,7 @@ impl core::fmt::Debug for NestedErrorKind {
 }
 
 
-impl<T> core::convert::From<NestedErrorKind> for Result<T, NestedError> {
+impl<T> core::convert::From<NestedErrorKind> for core::result::Result<T, NestedError> {
     #[inline]
     fn from(v: NestedErrorKind) -> Self {
         Err(v.into())

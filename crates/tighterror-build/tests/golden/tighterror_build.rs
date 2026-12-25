@@ -180,7 +180,7 @@ impl core::fmt::Debug for TbErrorKind {
 }
 
 
-impl<T> core::convert::From<TbErrorKind> for Result<T, TbError> {
+impl<T> core::convert::From<TbErrorKind> for core::result::Result<T, TbError> {
     #[inline]
     fn from(v: TbErrorKind) -> Self {
         Err(v.into())
