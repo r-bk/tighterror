@@ -185,6 +185,10 @@
 //! value when the wrapped module keeps its own too. A crate may then store
 //! the values, or send them to another program.
 //!
+//! The `explicit-layout` [module setting][module-settings] makes the
+//! generation fail unless a module sets `repr`, `variant-bits` and the `num`
+//! of every category and error.
+//!
 //! The number of *category* bits may still change with the categories. That
 //! moves no value, because they are the highest bits in use.
 //!
