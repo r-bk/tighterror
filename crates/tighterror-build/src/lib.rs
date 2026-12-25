@@ -67,9 +67,10 @@
 //!
 //! A specification holds one or more `module` nodes. A module holds one or
 //! more `category` nodes, and a category holds one or more `error` nodes,
-//! unless it [wraps][wrapped-errors] the errors of another crate. An error
-//! of a category with a [category type](#category-types) may hold `field`
-//! nodes. Each of them takes its name as its single argument.
+//! unless it [wraps][wrapped-errors] the errors of another crate or holds
+//! the [I/O errors](#io-errors). An error of a category with a
+//! [category type](#category-types) may hold `field` nodes. Each of them
+//! takes its name as its single argument.
 //!
 //! ```kdl
 //! spec {
@@ -142,7 +143,8 @@
 //! *cargo-tighterror* overrides it, and a [build script](#build-script)
 //! ignores it.
 //!
-//! `no-std` turns off the unit tests that need `std`.
+//! `no-std` turns off the unit tests that need `std`, and rejects a category
+//! of [I/O errors](#io-errors).
 //!
 //! ## Module Settings
 //!
@@ -204,7 +206,9 @@
 //! The setting doesn't compare the specification with an earlier one, so it
 //! accepts a changed number, and a new error with the number of a removed one
 //! (see [numbers]). A category that [wraps][wrapped-errors] sets its `num`
-//! too, while the values of the wrapped kinds follow their own module.
+//! too, while the values of the wrapped kinds follow their own module. A
+//! category of [I/O errors](#io-errors) sets its `num` too, and its errors
+//! have fixed numbers.
 //!
 //! With `flat-kinds`, the error kinds are `kind::NAME`, so their names are
 //! unique in the module. With `flat-kinds #false` they move to a module per
@@ -220,6 +224,7 @@
 //! | `category-type`    | bool or name | `#false`      | Generate a category type, see below.    |
 //! | `wrap-error-type`  | string       | none          | Path of the wrapped [Error] struct.     |
 //! | `wrap-kind-type`   | string       | none          | Path of the wrapped [Kind] struct.      |
+//! | `io-error`         | bool         | `#false`      | Hold the I/O errors, see below.         |
 //! | `num`              | integer      | see [numbers] | Number of the category.                 |
 //!
 //! A category that sets `wrap-error-type` and `wrap-kind-type`
@@ -248,9 +253,10 @@
 //! ```
 //!
 //! The setting of a category wins over the module's, which applies to
-//! every category that doesn't wrap the errors of another crate. The name
-//! differs from the names of the module's [Error], [Kind] and [Category]
-//! structs, and from those of its other category types.
+//! every category that neither wraps the errors of another crate nor holds
+//! the [I/O errors](#io-errors). The name differs from the names of the
+//! module's [Error], [Kind] and [Category] structs, and from those of its
+//! other category types.
 //!
 //! The `error-trait` module setting applies to the category types too.
 //! `result-from-err` and `result-from-err-kind` don't: a category type
@@ -304,6 +310,33 @@
 //! A variant with a `format` writes its text as it is, without the width
 //! and the fill that the caller asks for, e.g. `{:>20}`. A variant without
 //! one pads its `display` as the error kinds do.
+//!
+//! ### I/O Errors
+//!
+//! With `io-error #true` a category holds an error for every stable
+//! [`std::io::ErrorKind`], named in UPPER_SNAKE_CASE, e.g. `NOT_FOUND`, and
+//! the module's [Error] [converts][io-errors] from `std::io::Error`:
+//!
+//! ```kdl
+//! module errors {
+//!     category Io {
+//!         spec { io-error #true }
+//!     }
+//! }
+//! ```
+//!
+//! Every error has a `display`, the text of its std kind, and a fixed
+//! number, from 1 to 39. A version of *tighterror-build* that adds a kind,
+//! once std has stabilized it, gives it the next number, and never changes
+//! the others.
+//!
+//! The category holds no errors of its own, and sets none of
+//! `doc-from-display`, `category-type`, `wrap-error-type` and
+//! `wrap-kind-type`. A module has one such category at most, and none when
+//! the root sets `no-std`.
+//!
+//! With `flat-kinds` no other category of the module may have an error of
+//! one of these names. Rename that error, or set `flat-kinds #false`.
 //!
 //! ## Error Settings
 //!
@@ -371,6 +404,8 @@
 //! [Error]: tighterror::Error
 //! [wrapped-errors]: tighterror#wrapped-errors
 //! [category-types]: tighterror#category-types
+//! [io-errors]: tighterror#io-errors
+//! [`std::io::ErrorKind`]: std::io::ErrorKind
 //! [fields]: #fields
 //! [numbers]: #numbers
 //! [Layout]: tighterror#layout

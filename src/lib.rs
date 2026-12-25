@@ -28,6 +28,7 @@
 //!     * [Category Types](#category-types)
 //!         * [Fields](#fields)
 //!     * [Wrapped Errors](#wrapped-errors)
+//!     * [I/O Errors](#io-errors)
 //! 1. [Motivation](#motivation)
 //!     * [Error as Trait Object](#error-as-trait-object)
 //!     * [Error as Enum](#error-as-enum)
@@ -473,6 +474,55 @@
 //! the category of that crate. So it is a different *error kind* than the
 //! same error converted directly, and it comes back with one `wrapped()` per
 //! crate on the way.
+//!
+//! ## I/O Errors
+//!
+//! A category can hold the errors of `std::io::Error`, one for every stable
+//! [`std::io::ErrorKind`]. The `io-error`
+//! [category setting][category-settings] generates them:
+//!
+//! ```kdl
+//! module errors {
+//!     category Io {
+//!         spec { io-error #true }
+//!     }
+//!     category Parser {
+//!         error BAD_TOKEN
+//!     }
+//! }
+//! ```
+//!
+//! `?` then converts a `std::io::Error` into the module's `Error`, in the
+//! `IO` category:
+//!
+//! ```rust,ignore
+//! fn load(path: &Path) -> Result<Config, Error> {
+//!     let text = std::fs::read_to_string(path)?;
+//!     parse(&text)
+//! }
+//!
+//! match load(path) {
+//!     Err(e) if e.kind() == kind::NOT_FOUND => Ok(Config::default()),
+//!     other => other,
+//! }
+//! ```
+//!
+//! An *error kind* has the name of its std kind, e.g. `NOT_FOUND`, and its
+//! display text, e.g. "entity not found". `io_kind()` of `ErrorKind` returns
+//! the std kind, or `None` for an *error kind* of another category. A
+//! `std::io::ErrorKind` converts into `ErrorKind` with `into()`.
+//!
+//! The conversion keeps the kind alone. The OS error code and the message of
+//! the `std::io::Error` are lost, e.g. "Connection refused (os error 111)"
+//! becomes "connection refused". A caller that needs them takes them before
+//! `?` converts the error.
+//!
+//! A std kind without an *error kind* of its own becomes `OTHER`. These are
+//! the unstable kinds, and the ones that std stabilized after the release of
+//! [tighterror-build] that generated the code. For example, the OS error "Too
+//! many open files" is `OTHER`, because its std kind is unstable.
+//!
+//! [`std::io::ErrorKind`]: https://doc.rust-lang.org/std/io/enum.ErrorKind.html
 //!
 //! # Motivation
 //!
