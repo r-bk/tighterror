@@ -5,6 +5,12 @@ use core::{
 };
 
 /// The trait of error kinds.
+///
+/// It is meant to be implemented by generated code. A module that
+/// [wraps](crate#wrapped-errors) the error kinds of another crate relies on
+/// their [`value`](Self::value): it is never 0, it fits in
+/// [`BITS`](Self::BITS) bits, and [`from_value`](Self::from_value) turns it
+/// back into the same error kind.
 pub trait Kind: Copy + Clone + Eq + PartialEq + Ord + PartialOrd + Debug + Display + Hash {
     /// The total number of bits required for the error kind.
     ///
