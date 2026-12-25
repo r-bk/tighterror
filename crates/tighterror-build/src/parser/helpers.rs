@@ -372,11 +372,24 @@ pub fn check_explicit_layout(m: &ModuleSpec) -> Result<(), TbError> {
         .ok_or_else(|| MISSING_ATTRIBUTE.into())
 }
 
-pub fn check_module_error_name_uniqueness<'a, I>(iter: I) -> Result<(), TbError>
-where
-    I: IntoIterator<Item = &'a str>,
-{
-    check_name_uniqueness("flat-kinds module error", iter)
+fn check_flat_kinds(m: &ModuleSpec) -> Result<(), TbError> {
+    let mut owners = BTreeMap::new();
+    let mut unique = true;
+    for c in &m.categories {
+        for e in &c.errors {
+            if let Some(other) = owners.insert(e.name.as_str(), c.name.as_str()) {
+                log::error!(
+                    "module `{}`: categories `{other}` and `{}` both hold an error `{}`, which needs `{} #false`",
+                    m.name(),
+                    c.name,
+                    e.name,
+                    kws::FLAT_KINDS
+                );
+                unique = false;
+            }
+        }
+    }
+    unique.then_some(()).ok_or_else(|| NON_UNIQUE_NAME.into())
 }
 
 pub fn check_module_name_uniqueness<'a, I>(iter: I) -> Result<(), TbError>
@@ -402,7 +415,7 @@ where
 
 pub fn check_module(m: &ModuleSpec) -> Result<(), TbError> {
     if m.flat_kinds() {
-        check_module_error_name_uniqueness(m.errors_iter().map(|e| e.name.as_str()))?;
+        check_flat_kinds(m)?;
     }
     check_struct_names_collision(m)?;
     check_category_types(m)
