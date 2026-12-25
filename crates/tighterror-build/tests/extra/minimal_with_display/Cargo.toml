@@ -4,7 +4,7 @@ edition.workspace = true
 version = "0.0.0"
 
 [dependencies]
-tighterror = { path = "../../../../.." }
+renamed_tighterror = { package = "tighterror", path = "../../../../.." }
 
 [build-dependencies]
 tighterror-build = { path = "../../.." }
