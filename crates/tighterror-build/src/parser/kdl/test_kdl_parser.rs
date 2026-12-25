@@ -1127,3 +1127,142 @@ fn test_explicit_layout() {
     let s = in_category("spec { explicit-layout #true }", "error A");
     assert_eq!(kind(&s), BAD_OBJECT_ATTRIBUTE);
 }
+
+// The number, the name and the text of every error of an `io-error`
+// category. An error never changes its number, and a new one takes the next.
+const IO_ERRORS: [(usize, &str, &str); 39] = [
+    (1, "OTHER", "other error"),
+    (2, "NOT_FOUND", "entity not found"),
+    (3, "PERMISSION_DENIED", "permission denied"),
+    (4, "CONNECTION_REFUSED", "connection refused"),
+    (5, "CONNECTION_RESET", "connection reset"),
+    (6, "HOST_UNREACHABLE", "host unreachable"),
+    (7, "NETWORK_UNREACHABLE", "network unreachable"),
+    (8, "CONNECTION_ABORTED", "connection aborted"),
+    (9, "NOT_CONNECTED", "not connected"),
+    (10, "ADDR_IN_USE", "address in use"),
+    (11, "ADDR_NOT_AVAILABLE", "address not available"),
+    (12, "NETWORK_DOWN", "network down"),
+    (13, "BROKEN_PIPE", "broken pipe"),
+    (14, "ALREADY_EXISTS", "entity already exists"),
+    (15, "WOULD_BLOCK", "operation would block"),
+    (16, "NOT_A_DIRECTORY", "not a directory"),
+    (17, "IS_A_DIRECTORY", "is a directory"),
+    (18, "DIRECTORY_NOT_EMPTY", "directory not empty"),
+    (
+        19,
+        "READ_ONLY_FILESYSTEM",
+        "read-only filesystem or storage medium",
+    ),
+    (20, "STALE_NETWORK_FILE_HANDLE", "stale network file handle"),
+    (21, "INVALID_INPUT", "invalid input parameter"),
+    (22, "INVALID_DATA", "invalid data"),
+    (23, "TIMED_OUT", "timed out"),
+    (24, "WRITE_ZERO", "write zero"),
+    (25, "STORAGE_FULL", "no storage space"),
+    (26, "NOT_SEEKABLE", "seek on unseekable file"),
+    (27, "QUOTA_EXCEEDED", "quota exceeded"),
+    (28, "FILE_TOO_LARGE", "file too large"),
+    (29, "RESOURCE_BUSY", "resource busy"),
+    (30, "EXECUTABLE_FILE_BUSY", "executable file busy"),
+    (31, "DEADLOCK", "deadlock"),
+    (32, "CROSSES_DEVICES", "cross-device link or rename"),
+    (33, "TOO_MANY_LINKS", "too many links"),
+    (34, "INVALID_FILENAME", "invalid filename"),
+    (35, "ARGUMENT_LIST_TOO_LONG", "argument list too long"),
+    (36, "INTERRUPTED", "operation interrupted"),
+    (37, "UNSUPPORTED", "unsupported"),
+    (38, "UNEXPECTED_EOF", "unexpected end of file"),
+    (39, "OUT_OF_MEMORY", "out of memory"),
+];
+
+// Checks the errors of an `io-error` category. It pins the number of each,
+// which the docs promise to never change, and its name and text.
+#[test]
+fn test_io_error() {
+    log_init();
+    let io = "category Io { spec { io-error #true } }";
+    let module = |spec: &str, categories: &str| {
+        format!("module errors {{\n spec {{ {spec} }}\n {categories}\n}}\n")
+    };
+
+    // the category alone in its module holds every error, documented
+    let m = &KdlParser::parse_str(&module("", io)).unwrap().modules[0];
+    let c = &m.categories[0];
+    assert!(c.io_error());
+    let errors: Vec<(usize, &str, &str)> = c
+        .numbered_errors()
+        .map(|(n, e)| (n, e.name.as_str(), e.display.as_deref().unwrap()))
+        .collect();
+    assert_eq!(errors, IO_ERRORS);
+    assert!(c.errors.iter().all(|e| e.doc.is_some()));
+
+    // `#false` leaves an ordinary category
+    let s = in_category("spec { io-error #false }", "error A_ERR");
+    let c = &KdlParser::parse_str(&s).unwrap().modules[0].categories[0];
+    assert!(!c.io_error());
+    assert_eq!(c.errors.len(), 1);
+
+    // the category types of the module skip the category
+    let s = module("category-type #true", io);
+    let m = &KdlParser::parse_str(&s).unwrap().modules[0];
+    assert!(!m.cat_has_category_type(&m.categories[0]));
+
+    // with `explicit-layout` the category sets its number, and its errors
+    // have theirs
+    let layout = "explicit-layout #true; repr u16; variant-bits 8";
+    assert_eq!(kind(&module(layout, io)), MISSING_ATTRIBUTE);
+    let numbered = "category Io num=1 { spec { io-error #true } }";
+    assert!(KdlParser::parse_str(&module(layout, numbered)).is_ok());
+}
+
+// Checks what an `io-error` category rejects: errors of its own, settings
+// that don't apply to it, a second one in its module, `no-std`, and an error
+// name that the module already has.
+#[test]
+fn test_bad_io_error() {
+    log_init();
+
+    // errors, defaults for errors, and wrapping are rejected
+    let s = in_category("spec { io-error #true }", "error A_ERR");
+    assert_eq!(kind(&s), BAD_OBJECT_ATTRIBUTE);
+    for setting in [
+        "doc-from-display #true",
+        "category-type #true",
+        "category-type #false",
+        "wrap-error-type text::Error; wrap-kind-type text::ErrorKind",
+    ] {
+        let s = in_category(&format!("spec {{ io-error #true; {setting} }}"), "");
+        assert_eq!(kind(&s), BAD_OBJECT_ATTRIBUTE, "{setting}");
+    }
+
+    // a second category in the module is rejected, one per module is not
+    let io = |name: &str| format!("category {name} {{ spec {{ io-error #true }} }}");
+    let s = format!("module errors {{\n {}\n {}\n}}\n", io("Io"), io("File"));
+    assert_eq!(kind(&s), BAD_OBJECT_ATTRIBUTE);
+    let s = format!("module a {{ {} }}\nmodule b {{ {} }}\n", io("Io"), io("Io"));
+    assert!(KdlParser::parse_str(&s).is_ok());
+
+    // `std::io` needs `std`
+    let s = format!(
+        "spec {{ no-std #true }}\nmodule errors {{ {} }}\n",
+        io("Io")
+    );
+    assert_eq!(kind(&s), BAD_OBJECT_ATTRIBUTE);
+
+    // a name that another category has is rejected, unless every category
+    // has a namespace of its own
+    let categories = format!("category General {{ error NOT_FOUND }}\n {}", io("Io"));
+    let s = format!("module errors {{ {categories} }}\n");
+    assert_eq!(kind(&s), NON_UNIQUE_NAME);
+    let s = format!("module errors {{\n spec {{ flat-kinds #false }}\n {categories}\n}}\n");
+    assert!(KdlParser::parse_str(&s).is_ok());
+
+    // it is a bool, and a category setting only
+    let s = in_category("spec { io-error 1 }", "");
+    assert_eq!(kind(&s), BAD_VALUE_TYPE);
+    assert_eq!(
+        kind(&with_module_spec("io-error #true")),
+        BAD_OBJECT_ATTRIBUTE
+    );
+}

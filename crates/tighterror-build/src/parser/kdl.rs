@@ -4,6 +4,7 @@ use crate::{
     spec::{
         CategorySpec, ErrorSpec, FieldSpec, MainSpec, ModuleSpec, ReprType, Spec, WrappedSpec,
         definitions::{FIRST_CATEGORY_NUMBER, FIRST_ERROR_NUMBER, MAX_NUMBER, MAX_VARIANT_BITS},
+        io_errors,
     },
 };
 use ::kdl::{KdlDocument, KdlEntry, KdlNode, KdlValue};
@@ -92,7 +93,11 @@ impl<'a> KdlParser<'a> {
                     );
                     return BAD_ROOT_LEVEL_KEYWORD.into();
                 }
-                MODULE => spec.modules.push(self.module(n)?),
+                MODULE => {
+                    let m = self.module(n)?;
+                    self.at(n, check_io_error(&spec.main, &m))?;
+                    spec.modules.push(m);
+                }
                 other => {
                     error!(
                         "{}: the root holds `spec` and `module` nodes, not `{other}`",
@@ -264,6 +269,7 @@ impl<'a> KdlParser<'a> {
                             return BAD_VALUE_TYPE.into();
                         }
                     },
+                    IO_ERROR => c.io_error = Some(self.boolean(key, sn, v)?),
                     WRAP_ERROR_TYPE => error_type = Some(self.type_path(key, sn, v)?),
                     WRAP_KIND_TYPE => kind_type = Some(self.type_path(key, sn, v)?),
                     NUM => c.number = Some(self.number(key, sn, v, FIRST_CATEGORY_NUMBER)?),
@@ -287,10 +293,23 @@ impl<'a> KdlParser<'a> {
                 return MISSING_ATTRIBUTE.into();
             }
         };
-        if c.wrapped.is_some() {
+        let source = match (&c.wrapped, c.io_error()) {
+            (Some(_), true) => {
+                error!(
+                    "{}: category `{}` wraps another error, so `{IO_ERROR}` doesn't apply",
+                    self.node_pos(n),
+                    c.name
+                );
+                return BAD_OBJECT_ATTRIBUTE.into();
+            }
+            (Some(_), false) => Some("wraps another error"),
+            (None, true) => Some("holds the I/O errors"),
+            (None, false) => None,
+        };
+        if let Some(source) = source {
             if c.oes.doc_from_display.is_some() || c.category_type.is_some() {
                 error!(
-                    "{}: category `{}` wraps another error, so `{DOC_FROM_DISPLAY}` and `{CATEGORY_TYPE}` don't apply",
+                    "{}: category `{}` {source}, so `{DOC_FROM_DISPLAY}` and `{CATEGORY_TYPE}` don't apply",
                     self.node_pos(n),
                     c.name
                 );
@@ -298,12 +317,15 @@ impl<'a> KdlParser<'a> {
             }
             if let Some(e) = children.first() {
                 error!(
-                    "{}: category `{}` wraps another error and holds no `{}` nodes",
+                    "{}: category `{}` {source} and takes no `{}` nodes",
                     self.node_pos(e),
                     c.name,
                     e.name().value()
                 );
                 return BAD_OBJECT_ATTRIBUTE.into();
+            }
+            if c.io_error() {
+                c.errors = io_errors();
             }
             return Ok(c);
         }

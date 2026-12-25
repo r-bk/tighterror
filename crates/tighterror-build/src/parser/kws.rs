@@ -28,8 +28,9 @@ pub const WRAP_KIND_TYPE: &str = "wrap-kind-type";
 pub const NUM: &str = "num";
 pub const VARIANT_BITS: &str = "variant-bits";
 pub const EXPLICIT_LAYOUT: &str = "explicit-layout";
+pub const IO_ERROR: &str = "io-error";
 
-pub const ALL_KWS: [&str; 29] = [
+pub const ALL_KWS: [&str; 30] = [
     SPEC,
     MODULE,
     CATEGORY,
@@ -59,6 +60,7 @@ pub const ALL_KWS: [&str; 29] = [
     NUM,
     VARIANT_BITS,
     EXPLICIT_LAYOUT,
+    IO_ERROR,
 ];
 
 #[inline]
