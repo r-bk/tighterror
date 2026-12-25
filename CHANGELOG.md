@@ -41,6 +41,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   }
   ```
 
+- require a module to spell out the layout of its error kinds with
+  `explicit-layout`. The generation fails unless the module sets `repr` and
+  `variant-bits`, and every category and error sets its `num`, so that an
+  error added without a number never moves the others:
+
+  ```kdl
+  module errors {
+      spec { explicit-layout #true; repr u16; variant-bits 8 }
+      category Parser num=0 {
+          error BAD_TOKEN num=1
+          error QUEUE_FULL num=3
+      }
+  }
+  ```
+
 ## [0.0.25], [b-0.0.25], [c-0.0.25] - 2026-11-30
 
 A backward incompatible release that replaces variant types with category
