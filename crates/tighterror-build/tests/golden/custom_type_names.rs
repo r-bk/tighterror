@@ -457,7 +457,7 @@ mod test {
         use category::*;
         use std::collections::HashSet;
         let cats: [IcErrorCategory; 1] = [GENERAL];
-        let set = HashSet::<IcErrorCategory>::from_iter(cats);
+        let set: HashSet<IcErrorCategory> = cats.iter().copied().collect();
         assert_eq!(set.len(), 1);
     }
 
@@ -499,7 +499,7 @@ mod test {
         use kind::*;
         use std::collections::HashSet;
         let errs: [IcErrorKind; 3] = [FAILED_TO_OPEN_FILE, BAD_INPUT, LONG_DESCRIPTION];
-        let set = HashSet::<IcErrorKind>::from_iter(errs);
+        let set: HashSet<IcErrorKind> = errs.iter().copied().collect();
         assert_eq!(set.len(), 3);
     }
 
@@ -509,7 +509,7 @@ mod test {
         use kind::*;
         use std::collections::HashSet;
         let errs: [IcErrorKind; 3] = [FAILED_TO_OPEN_FILE, BAD_INPUT, LONG_DESCRIPTION];
-        let set = HashSet::<_p::R>::from_iter(errs.iter().map(|ec| ec.value()));
+        let set: HashSet<_p::R> = errs.iter().map(|ec| ec.value()).collect();
         assert_eq!(set.len(), 3);
     }
 

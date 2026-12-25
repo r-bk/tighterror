@@ -1213,7 +1213,7 @@ impl<'a> ModuleGenerator<'a> {
                 use #categories_mod::*;
                 use std::collections::HashSet;
                 let cats: [#err_cat_name; #n_categories] = #cat_arr;
-                let set = HashSet::<#err_cat_name>::from_iter(cats);
+                let set: HashSet<#err_cat_name> = cats.iter().copied().collect();
                 assert_eq!(set.len(), #n_categories);
             }
         }
@@ -1305,7 +1305,7 @@ impl<'a> ModuleGenerator<'a> {
                 #use_kinds
                 use std::collections::HashSet;
                 let errs: [#err_kind_name; #n_errors] = #err_kind_arr;
-                let set = HashSet::<#err_kind_name>::from_iter(errs);
+                let set: HashSet<#err_kind_name> = errs.iter().copied().collect();
                 assert_eq!(set.len(), #n_errors);
             }
         }
@@ -1327,7 +1327,7 @@ impl<'a> ModuleGenerator<'a> {
                 #use_kinds
                 use std::collections::HashSet;
                 let errs: [#err_kind_name; #n_errors] = #err_kind_arr;
-                let set = HashSet::<#private_mod::R>::from_iter(errs.iter().map(|ec| ec.value()));
+                let set: HashSet<#private_mod::R> = errs.iter().map(|ec| ec.value()).collect();
                 assert_eq!(set.len(), #n_errors);
             }
         }

@@ -471,7 +471,7 @@ mod test {
         use category::*;
         use std::collections::HashSet;
         let cats: [McErrorCategory; 3] = [PARSING, PROCESSING, GENERAL];
-        let set = HashSet::<McErrorCategory>::from_iter(cats);
+        let set: HashSet<McErrorCategory> = cats.iter().copied().collect();
         assert_eq!(set.len(), 3);
     }
 
@@ -540,7 +540,7 @@ mod test {
             general::TIMEOUT,
         ];
 
-        let set = HashSet::<McErrorKind>::from_iter(errs);
+        let set: HashSet<McErrorKind> = errs.iter().copied().collect();
         assert_eq!(set.len(), 8);
     }
 
@@ -560,7 +560,7 @@ mod test {
             general::TIMEOUT,
         ];
 
-        let set = HashSet::<_p::R>::from_iter(errs.iter().map(|ec| ec.value()));
+        let set: HashSet<_p::R> = errs.iter().map(|ec| ec.value()).collect();
         assert_eq!(set.len(), 8);
     }
 

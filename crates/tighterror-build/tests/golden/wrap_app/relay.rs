@@ -507,7 +507,7 @@ mod test {
         use category::*;
         use std::collections::HashSet;
         let cats: [ErrorCategory; 2] = [RENDER, TEXT];
-        let set = HashSet::<ErrorCategory>::from_iter(cats);
+        let set: HashSet<ErrorCategory> = cats.iter().copied().collect();
         assert_eq!(set.len(), 2);
     }
 
@@ -531,7 +531,7 @@ mod test {
     fn test_err_kind_uniqueness() {
         use std::collections::HashSet;
         let errs: [ErrorKind; 0] = [];
-        let set = HashSet::<ErrorKind>::from_iter(errs);
+        let set: HashSet<ErrorKind> = errs.iter().copied().collect();
         assert_eq!(set.len(), 0);
     }
 
@@ -540,7 +540,7 @@ mod test {
     fn test_err_kind_value_uniqueness() {
         use std::collections::HashSet;
         let errs: [ErrorKind; 0] = [];
-        let set = HashSet::<_p::R>::from_iter(errs.iter().map(|ec| ec.value()));
+        let set: HashSet<_p::R> = errs.iter().map(|ec| ec.value()).collect();
         assert_eq!(set.len(), 0);
     }
 
