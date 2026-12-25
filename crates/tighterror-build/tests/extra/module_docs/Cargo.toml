@@ -1,6 +1,6 @@
 [package]
-name = "test_edition_2024"
-edition = "2024"
+name = "test_module_docs"
+edition.workspace = true
 version = "0.0.0"
 
 [dependencies]

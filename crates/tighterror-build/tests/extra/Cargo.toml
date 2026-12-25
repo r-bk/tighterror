@@ -3,7 +3,6 @@ members = [
     "category_types",
     "custom_repr",
     "custom_type_names",
-    "edition_2024",
     "flat_kinds",
     "full_width_categories",
     "minimal",
@@ -11,6 +10,7 @@ members = [
     "minimal_256_variants",
     "minimal_no_std",
     "minimal_with_display",
+    "module_docs",
     "multiple_categories",
     "multiple_modules_one_file",
     "numbers",
@@ -20,3 +20,6 @@ members = [
     "wrap_text",
 ]
 resolver = "2"
+
+[workspace.package]
+edition = "2024"
