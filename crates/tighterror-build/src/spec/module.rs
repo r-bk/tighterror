@@ -40,13 +40,6 @@ pub struct ModuleSpec {
 }
 
 impl ModuleSpec {
-    pub fn errors_iter(&self) -> ModuleSpecErrorIter<'_> {
-        ModuleSpecErrorIter {
-            categories: self.categories.iter(),
-            errors: [].iter(),
-        }
-    }
-
     pub fn has_wrapped_categories(&self) -> bool {
         self.categories.iter().any(|c| c.wrapped.is_some())
     }
@@ -185,31 +178,5 @@ impl ModuleSpec {
         self.categories
             .iter()
             .filter(|c| self.cat_has_category_type(c))
-    }
-}
-
-pub struct ModuleSpecErrorIter<'a> {
-    categories: std::slice::Iter<'a, CategorySpec>,
-    errors: std::slice::Iter<'a, ErrorSpec>,
-}
-
-impl<'a> Iterator for ModuleSpecErrorIter<'a> {
-    type Item = &'a ErrorSpec;
-
-    fn next(&mut self) -> Option<Self::Item> {
-        if let Some(e) = self.errors.next() {
-            return Some(e);
-        }
-        loop {
-            if let Some(c) = self.categories.next() {
-                if c.errors.is_empty() {
-                    continue;
-                }
-                self.errors = c.errors.iter();
-                break self.errors.next();
-            } else {
-                break None;
-            }
-        }
     }
 }
