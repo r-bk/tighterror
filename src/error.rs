@@ -3,7 +3,8 @@ use core::fmt::{Debug, Display};
 
 /// The trait of error types.
 ///
-/// See the crate documentation for more information.
+/// It is meant to be implemented by generated code. See the crate
+/// documentation for more information.
 pub trait Error: Debug + Display {
     /// The underlying Rust type of error kind.
     ///

@@ -4,6 +4,8 @@ use core::{
 };
 
 /// The trait of error categories.
+///
+/// It is meant to be implemented by generated code.
 pub trait Category:
     Eq + PartialEq + Ord + PartialOrd + Debug + Display + Copy + Clone + Hash
 {
