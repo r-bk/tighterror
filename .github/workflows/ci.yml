@@ -52,6 +52,32 @@ jobs:
         run: cargo clippy --workspace --all-features --all-targets
         working-directory: crates/tighterror-build/tests/extra
 
+  editions:
+    name: editions (${{ matrix.edition }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        edition:
+          - 2018
+          - 2021
+    defaults:
+      run:
+        working-directory: crates/tighterror-build/tests/extra
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+      - name: set the edition
+        run: |
+          sed -i 's/^edition = .*/edition = "${{ matrix.edition }}"/' Cargo.toml
+          grep -x 'edition = "${{ matrix.edition }}"' Cargo.toml
+      - name: extra-tests test
+        run: cargo test --workspace --all-features --all-targets
+      - name: extra-tests clippy
+        run: cargo clippy --workspace --all-features --all-targets
+
   no-rustfmt:
     runs-on: ubuntu-latest
     env:
