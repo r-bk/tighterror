@@ -27,7 +27,7 @@ impl ErrorCategory {
     /// Returns the name of the error category.
     #[inline]
     pub fn name(&self) -> &'static str {
-        _cn::A[self.0 as usize]
+        _cn::A_[self.0 as usize]
     }
 
 }
@@ -109,13 +109,13 @@ impl ErrorKind {
     /// Returns the error kind name.
     #[inline]
     pub fn name(&self) -> &'static str {
-        _n::A[self.category_value() as usize][self.variant_value() as usize]
+        _n::A_[self.category_value() as usize][self.variant_value() as usize]
     }
 
 
     #[inline]
     fn display(&self) -> &'static str {
-        _d::A[self.category_value() as usize][self.variant_value() as usize]
+        _d::A_[self.category_value() as usize][self.variant_value() as usize]
     }
 
 
@@ -299,7 +299,7 @@ impl ::core::error::Error for Error {}
 mod _cn {
     pub const CAT_ONE: &str = "CAT_ONE";
     pub const CAT_TWO: &str = "CAT_TWO";
-    pub static A: [&str; 2] = [CAT_ONE, CAT_TWO];
+    pub static A_: [&str; 2] = [CAT_ONE, CAT_TWO];
 }
 
 mod _n {
@@ -308,7 +308,7 @@ mod _n {
         pub(crate) const CAT_ONE_ERR_TWO: &str = "CAT_ONE_ERR_TWO";
         pub(crate) const CAT_ONE_WITHOUT_DISPLAY: &str = "CAT_ONE_WITHOUT_DISPLAY";
         pub(crate) const CAT_ONE_WITHOUT_DOC: &str = "CAT_ONE_WITHOUT_DOC";
-        pub static A: [&str; 5] = [
+        pub static A_: [&str; 5] = [
             "",
             CAT_ONE_ERR_ONE,
             CAT_ONE_ERR_TWO,
@@ -322,7 +322,7 @@ mod _n {
         pub(crate) const CAT_TWO_ERR_ONE: &str = "CAT_TWO_ERR_ONE";
         pub(crate) const CAT_TWO_ERR_TWO: &str = "CAT_TWO_ERR_TWO";
         pub(crate) const CAT_TWO_WITHOUT_DISPLAY: &str = "CAT_TWO_WITHOUT_DISPLAY";
-        pub static A: [&str; 4] = [
+        pub static A_: [&str; 4] = [
             "",
             CAT_TWO_ERR_ONE,
             CAT_TWO_ERR_TWO,
@@ -331,7 +331,7 @@ mod _n {
 
     }
 
-    pub static A: [&[&str]; 2] = [&cat_one::A, &cat_two::A];
+    pub static A_: [&[&str]; 2] = [&cat_one::A_, &cat_two::A_];
 }
 
 mod _d {
@@ -341,7 +341,7 @@ mod _d {
         pub(crate) const CAT_ONE_ERR_TWO: &str = "CatOne error #2";
         const CAT_ONE_WITHOUT_DISPLAY: &str = _n::cat_one::CAT_ONE_WITHOUT_DISPLAY;
         pub(crate) const CAT_ONE_WITHOUT_DOC: &str = "An error without doc string.";
-        pub static A: [&str; 5] = [
+        pub static A_: [&str; 5] = [
             "",
             CAT_ONE_ERR_ONE,
             CAT_ONE_ERR_TWO,
@@ -356,7 +356,7 @@ mod _d {
         pub(crate) const CAT_TWO_ERR_ONE: &str = "CatTwo error #1";
         pub(crate) const CAT_TWO_ERR_TWO: &str = "CatTwo error #2";
         const CAT_TWO_WITHOUT_DISPLAY: &str = _n::cat_two::CAT_TWO_WITHOUT_DISPLAY;
-        pub static A: [&str; 4] = [
+        pub static A_: [&str; 4] = [
             "",
             CAT_TWO_ERR_ONE,
             CAT_TWO_ERR_TWO,
@@ -365,7 +365,7 @@ mod _d {
 
     }
 
-    pub static A: [&[&str]; 2] = [&cat_one::A, &cat_two::A];
+    pub static A_: [&[&str]; 2] = [&cat_one::A_, &cat_two::A_];
 }
 
 mod _p {
@@ -394,41 +394,41 @@ mod _p {
 
 /// Error category constants.
 pub mod category {
-    use super::ErrorCategory as C;
+    use super::ErrorCategory as _C;
 
     /// Category #1
-    pub const CAT_ONE: C = C::new(0);
+    pub const CAT_ONE: _C = _C::new(0);
 
     /// Category #2
-    pub const CAT_TWO: C = C::new(1);
+    pub const CAT_TWO: _C = _C::new(1);
 }
 
 
 /// Error kind constants.
 pub mod kind {
-    use super::ErrorKind as EK;
-    use super::category as c;
+    use super::ErrorKind as _EK;
+    use super::category as _c;
 
     /// CatOne error #1
-    pub const CAT_ONE_ERR_ONE: EK = EK::new(c::CAT_ONE, 1);
+    pub const CAT_ONE_ERR_ONE: _EK = _EK::new(_c::CAT_ONE, 1);
 
     /// CatOne error #2
-    pub const CAT_ONE_ERR_TWO: EK = EK::new(c::CAT_ONE, 2);
+    pub const CAT_ONE_ERR_TWO: _EK = _EK::new(_c::CAT_ONE, 2);
 
     /// A CatOne error without display string.
-    pub const CAT_ONE_WITHOUT_DISPLAY: EK = EK::new(c::CAT_ONE, 3);
+    pub const CAT_ONE_WITHOUT_DISPLAY: _EK = _EK::new(_c::CAT_ONE, 3);
 
     /// An error without doc string.
-    pub const CAT_ONE_WITHOUT_DOC: EK = EK::new(c::CAT_ONE, 4);
+    pub const CAT_ONE_WITHOUT_DOC: _EK = _EK::new(_c::CAT_ONE, 4);
 
     /// CatTwo error #1
-    pub const CAT_TWO_ERR_ONE: EK = EK::new(c::CAT_TWO, 1);
+    pub const CAT_TWO_ERR_ONE: _EK = _EK::new(_c::CAT_TWO, 1);
 
     /// CatTwo error #2
-    pub const CAT_TWO_ERR_TWO: EK = EK::new(c::CAT_TWO, 2);
+    pub const CAT_TWO_ERR_TWO: _EK = _EK::new(_c::CAT_TWO, 2);
 
     /// A CatTwo error without display string.
-    pub const CAT_TWO_WITHOUT_DISPLAY: EK = EK::new(c::CAT_TWO, 3);
+    pub const CAT_TWO_WITHOUT_DISPLAY: _EK = _EK::new(_c::CAT_TWO, 3);
 }
 
 

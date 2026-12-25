@@ -1,0 +1,10 @@
+[package]
+name = "test_short_names"
+edition.workspace = true
+version = "0.0.0"
+
+[dependencies]
+tighterror = { path = "../../../../.." }
+
+[build-dependencies]
+tighterror-build = { path = "../../.." }

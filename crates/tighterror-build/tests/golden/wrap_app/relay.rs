@@ -27,7 +27,7 @@ impl ErrorCategory {
     /// Returns the name of the error category.
     #[inline]
     pub fn name(&self) -> &'static str {
-        _cn::A[self.0 as usize]
+        _cn::A_[self.0 as usize]
     }
 
 }
@@ -156,7 +156,7 @@ impl ErrorKind {
                 )
             }
 
-            _ => _n::A[self.category_value() as usize][self.variant_value() as usize],
+            _ => _n::A_[self.category_value() as usize][self.variant_value() as usize],
         }
 
     }
@@ -164,7 +164,7 @@ impl ErrorKind {
 
     #[inline]
     fn display(&self) -> &'static str {
-        _d::A[self.category_value() as usize][self.variant_value() as usize]
+        _d::A_[self.category_value() as usize][self.variant_value() as usize]
     }
 
 
@@ -431,15 +431,15 @@ impl ::core::convert::From<test_wrap_text::errors::Error> for Error {
 mod _cn {
     pub const RENDER: &str = "RENDER";
     pub const TEXT: &str = "TEXT";
-    pub static A: [&str; 2] = [RENDER, TEXT];
+    pub static A_: [&str; 2] = [RENDER, TEXT];
 }
 
 mod _n {
-    pub static A: [&[&str]; 2] = [&[], &[]];
+    pub static A_: [&[&str]; 2] = [&[], &[]];
 }
 
 mod _d {
-    pub static A: [&[&str]; 2] = [&[], &[]];
+    pub static A_: [&[&str]; 2] = [&[], &[]];
 }
 
 mod _p {
@@ -483,13 +483,13 @@ mod _p {
 
 /// Error category constants.
 pub mod category {
-    use super::ErrorCategory as C;
+    use super::ErrorCategory as _C;
 
     /// Errors of the render crate.
-    pub const RENDER: C = C::new(0);
+    pub const RENDER: _C = _C::new(0);
 
     /// Errors of the text crate.
-    pub const TEXT: C = C::new(1);
+    pub const TEXT: _C = _C::new(1);
 }
 
 

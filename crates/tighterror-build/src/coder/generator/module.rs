@@ -213,7 +213,7 @@ impl<'a> ModuleGenerator<'a> {
         }
         quote! {
             #tokens
-            pub static A: [&str; #n_categories] = [
+            pub static A_: [&str; #n_categories] = [
                 #(#category_consts_iter),*
             ];
         }
@@ -227,7 +227,7 @@ impl<'a> ModuleGenerator<'a> {
         let n_categories = self.n_category_slots_literal();
         quote! {
             #(#cat_iter)*
-            pub static A: [&[&str]; #n_categories] = [
+            pub static A_: [&[&str]; #n_categories] = [
                 #(#cat_arr_iter),*
             ];
         }
@@ -248,7 +248,7 @@ impl<'a> ModuleGenerator<'a> {
             pub(crate) mod #cat_mod_ident {
                 #(#const_iter);* ;
 
-                pub static A: [&str; #n_entries] = [
+                pub static A_: [&str; #n_entries] = [
                     #(#arr_iter),*
                 ];
             }
@@ -262,7 +262,7 @@ impl<'a> ModuleGenerator<'a> {
             .map(|c| match c {
                 Some(c) if c.wrapped.is_none() => {
                     let cat_mod_ident = format_ident!("{}", c.module_name());
-                    quote! { &#cat_mod_ident::A }
+                    quote! { &#cat_mod_ident::A_ }
                 }
                 _ => quote! { &[] },
             })
@@ -286,7 +286,7 @@ impl<'a> ModuleGenerator<'a> {
         let n_categories = self.n_category_slots_literal();
         quote! {
             #(#cat_iter)*
-            pub static A: [&[&str]; #n_categories] = [
+            pub static A_: [&[&str]; #n_categories] = [
                 #(#cat_arr_iter),*
             ];
         }
@@ -323,7 +323,7 @@ impl<'a> ModuleGenerator<'a> {
 
                 #(#const_iter);* ;
 
-                pub static A: [&str; #n_entries] = [
+                pub static A_: [&str; #n_entries] = [
                     #(#arr_iter),*
                 ];
             }
@@ -359,7 +359,7 @@ impl<'a> ModuleGenerator<'a> {
                 #[doc = " Returns the name of the error category."]
                 #[inline]
                 pub fn name(&self) -> &'static str {
-                    #category_names_mod::A[self.0 as usize]
+                    #category_names_mod::A_[self.0 as usize]
                 }
             }
 
@@ -433,7 +433,7 @@ impl<'a> ModuleGenerator<'a> {
         };
 
         let hole_check = if self.module.has_error_holes() {
-            quote! { && !#error_names_mod::A[cat as usize][variant as usize].is_empty() }
+            quote! { && !#error_names_mod::A_[cat as usize][variant as usize].is_empty() }
         } else {
             TokenStream::default()
         };
@@ -445,7 +445,7 @@ impl<'a> ModuleGenerator<'a> {
             }
         };
         let single_hole_check = if self.module.has_error_holes() {
-            quote! { && !#error_names_mod::A[0][value as usize].is_empty() }
+            quote! { && !#error_names_mod::A_[0][value as usize].is_empty() }
         } else {
             TokenStream::default()
         };
@@ -487,7 +487,7 @@ impl<'a> ModuleGenerator<'a> {
         };
 
         let own_name_tokens = quote! {
-            #error_names_mod::A[self.category_value() as usize][self.variant_value() as usize]
+            #error_names_mod::A_[self.category_value() as usize][self.variant_value() as usize]
         };
         let name_tokens = if self.module.has_wrapped_categories() {
             let arms = self.wrapped_categories().map(|(c, w)| {
@@ -557,7 +557,7 @@ impl<'a> ModuleGenerator<'a> {
 
                 #[inline]
                 fn display(&self) -> &'static str {
-                    #error_displays_mod::A[self.category_value() as usize][self.variant_value() as usize]
+                    #error_displays_mod::A_[self.category_value() as usize][self.variant_value() as usize]
                 }
 
                 #[doc = " Returns the error kind value as the underlying Rust type."]
@@ -1121,8 +1121,8 @@ impl<'a> ModuleGenerator<'a> {
 
                     #cat_mod_doc
                     pub mod #cat_mod_ident {
-                        use super::c;
-                        use super::EK;
+                        use super::_c;
+                        use super::_EK;
                         #cat_tokens
                     }
                 };
@@ -1132,8 +1132,8 @@ impl<'a> ModuleGenerator<'a> {
         let categories_mod = categories_mod_ident();
         let use_tokens = if self.has_own_kinds() {
             quote! {
-                use super::#err_kind_name as EK;
-                use super::#categories_mod as c;
+                use super::#err_kind_name as _EK;
+                use super::#categories_mod as _c;
             }
         } else {
             TokenStream::default()
@@ -1158,7 +1158,7 @@ impl<'a> ModuleGenerator<'a> {
                 #tokens
 
                 #err_doc
-                pub const #err_ident: EK = EK::new(c::#cat_ident, #err_value);
+                pub const #err_ident: _EK = _EK::new(_c::#cat_ident, #err_value);
             };
         }
         tokens
@@ -1173,7 +1173,7 @@ impl<'a> ModuleGenerator<'a> {
             let const_doc = doc_tokens(self.module.cat_const_doc(c));
             let single = quote! {
                 #const_doc
-                pub const #cat_name_upper_snake: C = C::new(#cat_value);
+                pub const #cat_name_upper_snake: _C = _C::new(#cat_value);
             };
             tokens = quote! {
                 #tokens
@@ -1185,7 +1185,7 @@ impl<'a> ModuleGenerator<'a> {
         quote! {
             #[doc = " Error category constants."]
             pub mod #categories_mod {
-                use super::#err_cat_name as C;
+                use super::#err_cat_name as _C;
                 #tokens
             }
         }

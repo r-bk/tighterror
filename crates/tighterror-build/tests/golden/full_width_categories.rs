@@ -27,7 +27,7 @@ impl ErrorCategory {
     /// Returns the name of the error category.
     #[inline]
     pub fn name(&self) -> &'static str {
-        _cn::A[self.0 as usize]
+        _cn::A_[self.0 as usize]
     }
 
 }
@@ -109,13 +109,13 @@ impl ErrorKind {
     /// Returns the error kind name.
     #[inline]
     pub fn name(&self) -> &'static str {
-        _n::A[self.category_value() as usize][self.variant_value() as usize]
+        _n::A_[self.category_value() as usize][self.variant_value() as usize]
     }
 
 
     #[inline]
     fn display(&self) -> &'static str {
-        _d::A[self.category_value() as usize][self.variant_value() as usize]
+        _d::A_[self.category_value() as usize][self.variant_value() as usize]
     }
 
 
@@ -299,13 +299,13 @@ impl ::core::error::Error for Error {}
 mod _cn {
     pub const FIRST: &str = "FIRST";
     pub const SECOND: &str = "SECOND";
-    pub static A: [&str; 2] = [FIRST, SECOND];
+    pub static A_: [&str; 2] = [FIRST, SECOND];
 }
 
 mod _n {
     pub(crate) mod first {
         pub(crate) const ONLY: &str = "ONLY";
-        pub static A: [&str; 2] = ["", ONLY];
+        pub static A_: [&str; 2] = ["", ONLY];
     }
 
     pub(crate) mod second {
@@ -436,7 +436,7 @@ mod _n {
         pub(crate) const ERR124: &str = "ERR124";
         pub(crate) const ERR125: &str = "ERR125";
         pub(crate) const ERR126: &str = "ERR126";
-        pub static A: [&str; 128] = [
+        pub static A_: [&str; 128] = [
             "",
             ERR0,
             ERR1,
@@ -569,14 +569,14 @@ mod _n {
 
     }
 
-    pub static A: [&[&str]; 2] = [&first::A, &second::A];
+    pub static A_: [&[&str]; 2] = [&first::A_, &second::A_];
 }
 
 mod _d {
     pub(crate) mod first {
         use super::super::_n;
         const ONLY: &str = _n::first::ONLY;
-        pub static A: [&str; 2] = ["", ONLY];
+        pub static A_: [&str; 2] = ["", ONLY];
     }
 
     pub(crate) mod second {
@@ -708,7 +708,7 @@ mod _d {
         const ERR124: &str = _n::second::ERR124;
         const ERR125: &str = _n::second::ERR125;
         const ERR126: &str = _n::second::ERR126;
-        pub static A: [&str; 128] = [
+        pub static A_: [&str; 128] = [
             "",
             ERR0,
             ERR1,
@@ -841,7 +841,7 @@ mod _d {
 
     }
 
-    pub static A: [&[&str]; 2] = [&first::A, &second::A];
+    pub static A_: [&[&str]; 2] = [&first::A_, &second::A_];
 }
 
 mod _p {
@@ -870,144 +870,144 @@ mod _p {
 
 /// Error category constants.
 pub mod category {
-    use super::ErrorCategory as C;
-    pub const FIRST: C = C::new(0);
-    pub const SECOND: C = C::new(1);
+    use super::ErrorCategory as _C;
+    pub const FIRST: _C = _C::new(0);
+    pub const SECOND: _C = _C::new(1);
 }
 
 
 /// Error kind constants.
 pub mod kind {
-    use super::ErrorKind as EK;
-    use super::category as c;
-    pub const ONLY: EK = EK::new(c::FIRST, 1);
-    pub const ERR0: EK = EK::new(c::SECOND, 1);
-    pub const ERR1: EK = EK::new(c::SECOND, 2);
-    pub const ERR2: EK = EK::new(c::SECOND, 3);
-    pub const ERR3: EK = EK::new(c::SECOND, 4);
-    pub const ERR4: EK = EK::new(c::SECOND, 5);
-    pub const ERR5: EK = EK::new(c::SECOND, 6);
-    pub const ERR6: EK = EK::new(c::SECOND, 7);
-    pub const ERR7: EK = EK::new(c::SECOND, 8);
-    pub const ERR8: EK = EK::new(c::SECOND, 9);
-    pub const ERR9: EK = EK::new(c::SECOND, 10);
-    pub const ERR10: EK = EK::new(c::SECOND, 11);
-    pub const ERR11: EK = EK::new(c::SECOND, 12);
-    pub const ERR12: EK = EK::new(c::SECOND, 13);
-    pub const ERR13: EK = EK::new(c::SECOND, 14);
-    pub const ERR14: EK = EK::new(c::SECOND, 15);
-    pub const ERR15: EK = EK::new(c::SECOND, 16);
-    pub const ERR16: EK = EK::new(c::SECOND, 17);
-    pub const ERR17: EK = EK::new(c::SECOND, 18);
-    pub const ERR18: EK = EK::new(c::SECOND, 19);
-    pub const ERR19: EK = EK::new(c::SECOND, 20);
-    pub const ERR20: EK = EK::new(c::SECOND, 21);
-    pub const ERR21: EK = EK::new(c::SECOND, 22);
-    pub const ERR22: EK = EK::new(c::SECOND, 23);
-    pub const ERR23: EK = EK::new(c::SECOND, 24);
-    pub const ERR24: EK = EK::new(c::SECOND, 25);
-    pub const ERR25: EK = EK::new(c::SECOND, 26);
-    pub const ERR26: EK = EK::new(c::SECOND, 27);
-    pub const ERR27: EK = EK::new(c::SECOND, 28);
-    pub const ERR28: EK = EK::new(c::SECOND, 29);
-    pub const ERR29: EK = EK::new(c::SECOND, 30);
-    pub const ERR30: EK = EK::new(c::SECOND, 31);
-    pub const ERR31: EK = EK::new(c::SECOND, 32);
-    pub const ERR32: EK = EK::new(c::SECOND, 33);
-    pub const ERR33: EK = EK::new(c::SECOND, 34);
-    pub const ERR34: EK = EK::new(c::SECOND, 35);
-    pub const ERR35: EK = EK::new(c::SECOND, 36);
-    pub const ERR36: EK = EK::new(c::SECOND, 37);
-    pub const ERR37: EK = EK::new(c::SECOND, 38);
-    pub const ERR38: EK = EK::new(c::SECOND, 39);
-    pub const ERR39: EK = EK::new(c::SECOND, 40);
-    pub const ERR40: EK = EK::new(c::SECOND, 41);
-    pub const ERR41: EK = EK::new(c::SECOND, 42);
-    pub const ERR42: EK = EK::new(c::SECOND, 43);
-    pub const ERR43: EK = EK::new(c::SECOND, 44);
-    pub const ERR44: EK = EK::new(c::SECOND, 45);
-    pub const ERR45: EK = EK::new(c::SECOND, 46);
-    pub const ERR46: EK = EK::new(c::SECOND, 47);
-    pub const ERR47: EK = EK::new(c::SECOND, 48);
-    pub const ERR48: EK = EK::new(c::SECOND, 49);
-    pub const ERR49: EK = EK::new(c::SECOND, 50);
-    pub const ERR50: EK = EK::new(c::SECOND, 51);
-    pub const ERR51: EK = EK::new(c::SECOND, 52);
-    pub const ERR52: EK = EK::new(c::SECOND, 53);
-    pub const ERR53: EK = EK::new(c::SECOND, 54);
-    pub const ERR54: EK = EK::new(c::SECOND, 55);
-    pub const ERR55: EK = EK::new(c::SECOND, 56);
-    pub const ERR56: EK = EK::new(c::SECOND, 57);
-    pub const ERR57: EK = EK::new(c::SECOND, 58);
-    pub const ERR58: EK = EK::new(c::SECOND, 59);
-    pub const ERR59: EK = EK::new(c::SECOND, 60);
-    pub const ERR60: EK = EK::new(c::SECOND, 61);
-    pub const ERR61: EK = EK::new(c::SECOND, 62);
-    pub const ERR62: EK = EK::new(c::SECOND, 63);
-    pub const ERR63: EK = EK::new(c::SECOND, 64);
-    pub const ERR64: EK = EK::new(c::SECOND, 65);
-    pub const ERR65: EK = EK::new(c::SECOND, 66);
-    pub const ERR66: EK = EK::new(c::SECOND, 67);
-    pub const ERR67: EK = EK::new(c::SECOND, 68);
-    pub const ERR68: EK = EK::new(c::SECOND, 69);
-    pub const ERR69: EK = EK::new(c::SECOND, 70);
-    pub const ERR70: EK = EK::new(c::SECOND, 71);
-    pub const ERR71: EK = EK::new(c::SECOND, 72);
-    pub const ERR72: EK = EK::new(c::SECOND, 73);
-    pub const ERR73: EK = EK::new(c::SECOND, 74);
-    pub const ERR74: EK = EK::new(c::SECOND, 75);
-    pub const ERR75: EK = EK::new(c::SECOND, 76);
-    pub const ERR76: EK = EK::new(c::SECOND, 77);
-    pub const ERR77: EK = EK::new(c::SECOND, 78);
-    pub const ERR78: EK = EK::new(c::SECOND, 79);
-    pub const ERR79: EK = EK::new(c::SECOND, 80);
-    pub const ERR80: EK = EK::new(c::SECOND, 81);
-    pub const ERR81: EK = EK::new(c::SECOND, 82);
-    pub const ERR82: EK = EK::new(c::SECOND, 83);
-    pub const ERR83: EK = EK::new(c::SECOND, 84);
-    pub const ERR84: EK = EK::new(c::SECOND, 85);
-    pub const ERR85: EK = EK::new(c::SECOND, 86);
-    pub const ERR86: EK = EK::new(c::SECOND, 87);
-    pub const ERR87: EK = EK::new(c::SECOND, 88);
-    pub const ERR88: EK = EK::new(c::SECOND, 89);
-    pub const ERR89: EK = EK::new(c::SECOND, 90);
-    pub const ERR90: EK = EK::new(c::SECOND, 91);
-    pub const ERR91: EK = EK::new(c::SECOND, 92);
-    pub const ERR92: EK = EK::new(c::SECOND, 93);
-    pub const ERR93: EK = EK::new(c::SECOND, 94);
-    pub const ERR94: EK = EK::new(c::SECOND, 95);
-    pub const ERR95: EK = EK::new(c::SECOND, 96);
-    pub const ERR96: EK = EK::new(c::SECOND, 97);
-    pub const ERR97: EK = EK::new(c::SECOND, 98);
-    pub const ERR98: EK = EK::new(c::SECOND, 99);
-    pub const ERR99: EK = EK::new(c::SECOND, 100);
-    pub const ERR100: EK = EK::new(c::SECOND, 101);
-    pub const ERR101: EK = EK::new(c::SECOND, 102);
-    pub const ERR102: EK = EK::new(c::SECOND, 103);
-    pub const ERR103: EK = EK::new(c::SECOND, 104);
-    pub const ERR104: EK = EK::new(c::SECOND, 105);
-    pub const ERR105: EK = EK::new(c::SECOND, 106);
-    pub const ERR106: EK = EK::new(c::SECOND, 107);
-    pub const ERR107: EK = EK::new(c::SECOND, 108);
-    pub const ERR108: EK = EK::new(c::SECOND, 109);
-    pub const ERR109: EK = EK::new(c::SECOND, 110);
-    pub const ERR110: EK = EK::new(c::SECOND, 111);
-    pub const ERR111: EK = EK::new(c::SECOND, 112);
-    pub const ERR112: EK = EK::new(c::SECOND, 113);
-    pub const ERR113: EK = EK::new(c::SECOND, 114);
-    pub const ERR114: EK = EK::new(c::SECOND, 115);
-    pub const ERR115: EK = EK::new(c::SECOND, 116);
-    pub const ERR116: EK = EK::new(c::SECOND, 117);
-    pub const ERR117: EK = EK::new(c::SECOND, 118);
-    pub const ERR118: EK = EK::new(c::SECOND, 119);
-    pub const ERR119: EK = EK::new(c::SECOND, 120);
-    pub const ERR120: EK = EK::new(c::SECOND, 121);
-    pub const ERR121: EK = EK::new(c::SECOND, 122);
-    pub const ERR122: EK = EK::new(c::SECOND, 123);
-    pub const ERR123: EK = EK::new(c::SECOND, 124);
-    pub const ERR124: EK = EK::new(c::SECOND, 125);
-    pub const ERR125: EK = EK::new(c::SECOND, 126);
-    pub const ERR126: EK = EK::new(c::SECOND, 127);
+    use super::ErrorKind as _EK;
+    use super::category as _c;
+    pub const ONLY: _EK = _EK::new(_c::FIRST, 1);
+    pub const ERR0: _EK = _EK::new(_c::SECOND, 1);
+    pub const ERR1: _EK = _EK::new(_c::SECOND, 2);
+    pub const ERR2: _EK = _EK::new(_c::SECOND, 3);
+    pub const ERR3: _EK = _EK::new(_c::SECOND, 4);
+    pub const ERR4: _EK = _EK::new(_c::SECOND, 5);
+    pub const ERR5: _EK = _EK::new(_c::SECOND, 6);
+    pub const ERR6: _EK = _EK::new(_c::SECOND, 7);
+    pub const ERR7: _EK = _EK::new(_c::SECOND, 8);
+    pub const ERR8: _EK = _EK::new(_c::SECOND, 9);
+    pub const ERR9: _EK = _EK::new(_c::SECOND, 10);
+    pub const ERR10: _EK = _EK::new(_c::SECOND, 11);
+    pub const ERR11: _EK = _EK::new(_c::SECOND, 12);
+    pub const ERR12: _EK = _EK::new(_c::SECOND, 13);
+    pub const ERR13: _EK = _EK::new(_c::SECOND, 14);
+    pub const ERR14: _EK = _EK::new(_c::SECOND, 15);
+    pub const ERR15: _EK = _EK::new(_c::SECOND, 16);
+    pub const ERR16: _EK = _EK::new(_c::SECOND, 17);
+    pub const ERR17: _EK = _EK::new(_c::SECOND, 18);
+    pub const ERR18: _EK = _EK::new(_c::SECOND, 19);
+    pub const ERR19: _EK = _EK::new(_c::SECOND, 20);
+    pub const ERR20: _EK = _EK::new(_c::SECOND, 21);
+    pub const ERR21: _EK = _EK::new(_c::SECOND, 22);
+    pub const ERR22: _EK = _EK::new(_c::SECOND, 23);
+    pub const ERR23: _EK = _EK::new(_c::SECOND, 24);
+    pub const ERR24: _EK = _EK::new(_c::SECOND, 25);
+    pub const ERR25: _EK = _EK::new(_c::SECOND, 26);
+    pub const ERR26: _EK = _EK::new(_c::SECOND, 27);
+    pub const ERR27: _EK = _EK::new(_c::SECOND, 28);
+    pub const ERR28: _EK = _EK::new(_c::SECOND, 29);
+    pub const ERR29: _EK = _EK::new(_c::SECOND, 30);
+    pub const ERR30: _EK = _EK::new(_c::SECOND, 31);
+    pub const ERR31: _EK = _EK::new(_c::SECOND, 32);
+    pub const ERR32: _EK = _EK::new(_c::SECOND, 33);
+    pub const ERR33: _EK = _EK::new(_c::SECOND, 34);
+    pub const ERR34: _EK = _EK::new(_c::SECOND, 35);
+    pub const ERR35: _EK = _EK::new(_c::SECOND, 36);
+    pub const ERR36: _EK = _EK::new(_c::SECOND, 37);
+    pub const ERR37: _EK = _EK::new(_c::SECOND, 38);
+    pub const ERR38: _EK = _EK::new(_c::SECOND, 39);
+    pub const ERR39: _EK = _EK::new(_c::SECOND, 40);
+    pub const ERR40: _EK = _EK::new(_c::SECOND, 41);
+    pub const ERR41: _EK = _EK::new(_c::SECOND, 42);
+    pub const ERR42: _EK = _EK::new(_c::SECOND, 43);
+    pub const ERR43: _EK = _EK::new(_c::SECOND, 44);
+    pub const ERR44: _EK = _EK::new(_c::SECOND, 45);
+    pub const ERR45: _EK = _EK::new(_c::SECOND, 46);
+    pub const ERR46: _EK = _EK::new(_c::SECOND, 47);
+    pub const ERR47: _EK = _EK::new(_c::SECOND, 48);
+    pub const ERR48: _EK = _EK::new(_c::SECOND, 49);
+    pub const ERR49: _EK = _EK::new(_c::SECOND, 50);
+    pub const ERR50: _EK = _EK::new(_c::SECOND, 51);
+    pub const ERR51: _EK = _EK::new(_c::SECOND, 52);
+    pub const ERR52: _EK = _EK::new(_c::SECOND, 53);
+    pub const ERR53: _EK = _EK::new(_c::SECOND, 54);
+    pub const ERR54: _EK = _EK::new(_c::SECOND, 55);
+    pub const ERR55: _EK = _EK::new(_c::SECOND, 56);
+    pub const ERR56: _EK = _EK::new(_c::SECOND, 57);
+    pub const ERR57: _EK = _EK::new(_c::SECOND, 58);
+    pub const ERR58: _EK = _EK::new(_c::SECOND, 59);
+    pub const ERR59: _EK = _EK::new(_c::SECOND, 60);
+    pub const ERR60: _EK = _EK::new(_c::SECOND, 61);
+    pub const ERR61: _EK = _EK::new(_c::SECOND, 62);
+    pub const ERR62: _EK = _EK::new(_c::SECOND, 63);
+    pub const ERR63: _EK = _EK::new(_c::SECOND, 64);
+    pub const ERR64: _EK = _EK::new(_c::SECOND, 65);
+    pub const ERR65: _EK = _EK::new(_c::SECOND, 66);
+    pub const ERR66: _EK = _EK::new(_c::SECOND, 67);
+    pub const ERR67: _EK = _EK::new(_c::SECOND, 68);
+    pub const ERR68: _EK = _EK::new(_c::SECOND, 69);
+    pub const ERR69: _EK = _EK::new(_c::SECOND, 70);
+    pub const ERR70: _EK = _EK::new(_c::SECOND, 71);
+    pub const ERR71: _EK = _EK::new(_c::SECOND, 72);
+    pub const ERR72: _EK = _EK::new(_c::SECOND, 73);
+    pub const ERR73: _EK = _EK::new(_c::SECOND, 74);
+    pub const ERR74: _EK = _EK::new(_c::SECOND, 75);
+    pub const ERR75: _EK = _EK::new(_c::SECOND, 76);
+    pub const ERR76: _EK = _EK::new(_c::SECOND, 77);
+    pub const ERR77: _EK = _EK::new(_c::SECOND, 78);
+    pub const ERR78: _EK = _EK::new(_c::SECOND, 79);
+    pub const ERR79: _EK = _EK::new(_c::SECOND, 80);
+    pub const ERR80: _EK = _EK::new(_c::SECOND, 81);
+    pub const ERR81: _EK = _EK::new(_c::SECOND, 82);
+    pub const ERR82: _EK = _EK::new(_c::SECOND, 83);
+    pub const ERR83: _EK = _EK::new(_c::SECOND, 84);
+    pub const ERR84: _EK = _EK::new(_c::SECOND, 85);
+    pub const ERR85: _EK = _EK::new(_c::SECOND, 86);
+    pub const ERR86: _EK = _EK::new(_c::SECOND, 87);
+    pub const ERR87: _EK = _EK::new(_c::SECOND, 88);
+    pub const ERR88: _EK = _EK::new(_c::SECOND, 89);
+    pub const ERR89: _EK = _EK::new(_c::SECOND, 90);
+    pub const ERR90: _EK = _EK::new(_c::SECOND, 91);
+    pub const ERR91: _EK = _EK::new(_c::SECOND, 92);
+    pub const ERR92: _EK = _EK::new(_c::SECOND, 93);
+    pub const ERR93: _EK = _EK::new(_c::SECOND, 94);
+    pub const ERR94: _EK = _EK::new(_c::SECOND, 95);
+    pub const ERR95: _EK = _EK::new(_c::SECOND, 96);
+    pub const ERR96: _EK = _EK::new(_c::SECOND, 97);
+    pub const ERR97: _EK = _EK::new(_c::SECOND, 98);
+    pub const ERR98: _EK = _EK::new(_c::SECOND, 99);
+    pub const ERR99: _EK = _EK::new(_c::SECOND, 100);
+    pub const ERR100: _EK = _EK::new(_c::SECOND, 101);
+    pub const ERR101: _EK = _EK::new(_c::SECOND, 102);
+    pub const ERR102: _EK = _EK::new(_c::SECOND, 103);
+    pub const ERR103: _EK = _EK::new(_c::SECOND, 104);
+    pub const ERR104: _EK = _EK::new(_c::SECOND, 105);
+    pub const ERR105: _EK = _EK::new(_c::SECOND, 106);
+    pub const ERR106: _EK = _EK::new(_c::SECOND, 107);
+    pub const ERR107: _EK = _EK::new(_c::SECOND, 108);
+    pub const ERR108: _EK = _EK::new(_c::SECOND, 109);
+    pub const ERR109: _EK = _EK::new(_c::SECOND, 110);
+    pub const ERR110: _EK = _EK::new(_c::SECOND, 111);
+    pub const ERR111: _EK = _EK::new(_c::SECOND, 112);
+    pub const ERR112: _EK = _EK::new(_c::SECOND, 113);
+    pub const ERR113: _EK = _EK::new(_c::SECOND, 114);
+    pub const ERR114: _EK = _EK::new(_c::SECOND, 115);
+    pub const ERR115: _EK = _EK::new(_c::SECOND, 116);
+    pub const ERR116: _EK = _EK::new(_c::SECOND, 117);
+    pub const ERR117: _EK = _EK::new(_c::SECOND, 118);
+    pub const ERR118: _EK = _EK::new(_c::SECOND, 119);
+    pub const ERR119: _EK = _EK::new(_c::SECOND, 120);
+    pub const ERR120: _EK = _EK::new(_c::SECOND, 121);
+    pub const ERR121: _EK = _EK::new(_c::SECOND, 122);
+    pub const ERR122: _EK = _EK::new(_c::SECOND, 123);
+    pub const ERR123: _EK = _EK::new(_c::SECOND, 124);
+    pub const ERR124: _EK = _EK::new(_c::SECOND, 125);
+    pub const ERR125: _EK = _EK::new(_c::SECOND, 126);
+    pub const ERR126: _EK = _EK::new(_c::SECOND, 127);
 }
 
 

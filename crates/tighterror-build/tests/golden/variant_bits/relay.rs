@@ -27,7 +27,7 @@ impl ErrorCategory {
     /// Returns the name of the error category.
     #[inline]
     pub fn name(&self) -> &'static str {
-        _cn::A[self.0 as usize]
+        _cn::A_[self.0 as usize]
     }
 
 }
@@ -149,7 +149,7 @@ impl ErrorKind {
                 )
             }
 
-            _ => _n::A[self.category_value() as usize][self.variant_value() as usize],
+            _ => _n::A_[self.category_value() as usize][self.variant_value() as usize],
         }
 
     }
@@ -157,7 +157,7 @@ impl ErrorKind {
 
     #[inline]
     fn display(&self) -> &'static str {
-        _d::A[self.category_value() as usize][self.variant_value() as usize]
+        _d::A_[self.category_value() as usize][self.variant_value() as usize]
     }
 
 
@@ -388,25 +388,25 @@ impl ::core::convert::From<test_wrap_text::errors::Error> for Error {
 mod _cn {
     pub const TEXT: &str = "TEXT";
     pub const IO: &str = "IO";
-    pub static A: [&str; 2] = [TEXT, IO];
+    pub static A_: [&str; 2] = [TEXT, IO];
 }
 
 mod _n {
     pub(crate) mod io {
         pub(crate) const NOT_FOUND: &str = "NOT_FOUND";
-        pub static A: [&str; 2] = ["", NOT_FOUND];
+        pub static A_: [&str; 2] = ["", NOT_FOUND];
     }
 
-    pub static A: [&[&str]; 2] = [&[], &io::A];
+    pub static A_: [&[&str]; 2] = [&[], &io::A_];
 }
 
 mod _d {
     pub(crate) mod io {
         pub(crate) const NOT_FOUND: &str = "File not found.";
-        pub static A: [&str; 2] = ["", NOT_FOUND];
+        pub static A_: [&str; 2] = ["", NOT_FOUND];
     }
 
-    pub static A: [&[&str]; 2] = [&[], &io::A];
+    pub static A_: [&[&str]; 2] = [&[], &io::A_];
 }
 
 mod _p {
@@ -454,23 +454,23 @@ mod _p {
 
 /// Error category constants.
 pub mod category {
-    use super::ErrorCategory as C;
+    use super::ErrorCategory as _C;
 
     /// Errors of the text crate.
-    pub const TEXT: C = C::new(0);
+    pub const TEXT: _C = _C::new(0);
 
     /// I/O errors.
-    pub const IO: C = C::new(1);
+    pub const IO: _C = _C::new(1);
 }
 
 
 /// Error kind constants.
 pub mod kind {
-    use super::ErrorKind as EK;
-    use super::category as c;
+    use super::ErrorKind as _EK;
+    use super::category as _c;
 
     /// File not found.
-    pub const NOT_FOUND: EK = EK::new(c::IO, 1);
+    pub const NOT_FOUND: _EK = _EK::new(_c::IO, 1);
 }
 
 

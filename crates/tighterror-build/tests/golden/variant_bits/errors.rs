@@ -27,7 +27,7 @@ impl ErrorCategory {
     /// Returns the name of the error category.
     #[inline]
     pub fn name(&self) -> &'static str {
-        _cn::A[self.0 as usize]
+        _cn::A_[self.0 as usize]
     }
 
 }
@@ -109,13 +109,13 @@ impl ErrorKind {
     /// Returns the error kind name.
     #[inline]
     pub fn name(&self) -> &'static str {
-        _n::A[self.category_value() as usize][self.variant_value() as usize]
+        _n::A_[self.category_value() as usize][self.variant_value() as usize]
     }
 
 
     #[inline]
     fn display(&self) -> &'static str {
-        _d::A[self.category_value() as usize][self.variant_value() as usize]
+        _d::A_[self.category_value() as usize][self.variant_value() as usize]
     }
 
 
@@ -299,37 +299,37 @@ impl ::core::error::Error for Error {}
 mod _cn {
     pub const PARSER: &str = "PARSER";
     pub const IO: &str = "IO";
-    pub static A: [&str; 2] = [PARSER, IO];
+    pub static A_: [&str; 2] = [PARSER, IO];
 }
 
 mod _n {
     pub(crate) mod parser {
         pub(crate) const BAD_TOKEN: &str = "BAD_TOKEN";
         pub(crate) const QUEUE_FULL: &str = "QUEUE_FULL";
-        pub static A: [&str; 3] = ["", BAD_TOKEN, QUEUE_FULL];
+        pub static A_: [&str; 3] = ["", BAD_TOKEN, QUEUE_FULL];
     }
 
     pub(crate) mod io {
         pub(crate) const NOT_FOUND: &str = "NOT_FOUND";
-        pub static A: [&str; 2] = ["", NOT_FOUND];
+        pub static A_: [&str; 2] = ["", NOT_FOUND];
     }
 
-    pub static A: [&[&str]; 2] = [&parser::A, &io::A];
+    pub static A_: [&[&str]; 2] = [&parser::A_, &io::A_];
 }
 
 mod _d {
     pub(crate) mod parser {
         pub(crate) const BAD_TOKEN: &str = "Decoded an invalid token.";
         pub(crate) const QUEUE_FULL: &str = "The queue is full.";
-        pub static A: [&str; 3] = ["", BAD_TOKEN, QUEUE_FULL];
+        pub static A_: [&str; 3] = ["", BAD_TOKEN, QUEUE_FULL];
     }
 
     pub(crate) mod io {
         pub(crate) const NOT_FOUND: &str = "File not found.";
-        pub static A: [&str; 2] = ["", NOT_FOUND];
+        pub static A_: [&str; 2] = ["", NOT_FOUND];
     }
 
-    pub static A: [&[&str]; 2] = [&parser::A, &io::A];
+    pub static A_: [&[&str]; 2] = [&parser::A_, &io::A_];
 }
 
 mod _p {
@@ -358,29 +358,29 @@ mod _p {
 
 /// Error category constants.
 pub mod category {
-    use super::ErrorCategory as C;
+    use super::ErrorCategory as _C;
 
     /// Parser errors.
-    pub const PARSER: C = C::new(0);
+    pub const PARSER: _C = _C::new(0);
 
     /// I/O errors.
-    pub const IO: C = C::new(1);
+    pub const IO: _C = _C::new(1);
 }
 
 
 /// Error kind constants.
 pub mod kind {
-    use super::ErrorKind as EK;
-    use super::category as c;
+    use super::ErrorKind as _EK;
+    use super::category as _c;
 
     /// Decoded an invalid token.
-    pub const BAD_TOKEN: EK = EK::new(c::PARSER, 1);
+    pub const BAD_TOKEN: _EK = _EK::new(_c::PARSER, 1);
 
     /// The queue is full.
-    pub const QUEUE_FULL: EK = EK::new(c::PARSER, 2);
+    pub const QUEUE_FULL: _EK = _EK::new(_c::PARSER, 2);
 
     /// File not found.
-    pub const NOT_FOUND: EK = EK::new(c::IO, 1);
+    pub const NOT_FOUND: _EK = _EK::new(_c::IO, 1);
 }
 
 

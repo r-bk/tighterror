@@ -16,6 +16,7 @@ members = [
     "multiple_modules_one_file",
     "no_prelude",
     "numbers",
+    "short_names",
     "variant_bits",
     "wrap_app",
     "wrap_render",

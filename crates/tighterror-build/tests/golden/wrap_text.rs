@@ -27,7 +27,7 @@ impl ErrorCategory {
     /// Returns the name of the error category.
     #[inline]
     pub fn name(&self) -> &'static str {
-        _cn::A[self.0 as usize]
+        _cn::A_[self.0 as usize]
     }
 
 }
@@ -109,13 +109,13 @@ impl ErrorKind {
     /// Returns the error kind name.
     #[inline]
     pub fn name(&self) -> &'static str {
-        _n::A[self.category_value() as usize][self.variant_value() as usize]
+        _n::A_[self.category_value() as usize][self.variant_value() as usize]
     }
 
 
     #[inline]
     fn display(&self) -> &'static str {
-        _d::A[self.category_value() as usize][self.variant_value() as usize]
+        _d::A_[self.category_value() as usize][self.variant_value() as usize]
     }
 
 
@@ -299,37 +299,37 @@ impl ::core::error::Error for Error {}
 mod _cn {
     pub const GLYPH: &str = "GLYPH";
     pub const LAYOUT: &str = "LAYOUT";
-    pub static A: [&str; 2] = [GLYPH, LAYOUT];
+    pub static A_: [&str; 2] = [GLYPH, LAYOUT];
 }
 
 mod _n {
     pub(crate) mod glyph {
         pub(crate) const BAD_GLYPH: &str = "BAD_GLYPH";
         pub(crate) const NO_FONT: &str = "NO_FONT";
-        pub static A: [&str; 3] = ["", BAD_GLYPH, NO_FONT];
+        pub static A_: [&str; 3] = ["", BAD_GLYPH, NO_FONT];
     }
 
     pub(crate) mod layout {
         pub(crate) const OVERFLOW: &str = "OVERFLOW";
-        pub static A: [&str; 2] = ["", OVERFLOW];
+        pub static A_: [&str; 2] = ["", OVERFLOW];
     }
 
-    pub static A: [&[&str]; 2] = [&glyph::A, &layout::A];
+    pub static A_: [&[&str]; 2] = [&glyph::A_, &layout::A_];
 }
 
 mod _d {
     pub(crate) mod glyph {
         pub(crate) const BAD_GLYPH: &str = "Glyph is invalid.";
         pub(crate) const NO_FONT: &str = "Font is missing.";
-        pub static A: [&str; 3] = ["", BAD_GLYPH, NO_FONT];
+        pub static A_: [&str; 3] = ["", BAD_GLYPH, NO_FONT];
     }
 
     pub(crate) mod layout {
         pub(crate) const OVERFLOW: &str = "Line overflows.";
-        pub static A: [&str; 2] = ["", OVERFLOW];
+        pub static A_: [&str; 2] = ["", OVERFLOW];
     }
 
-    pub static A: [&[&str]; 2] = [&glyph::A, &layout::A];
+    pub static A_: [&[&str]; 2] = [&glyph::A_, &layout::A_];
 }
 
 mod _p {
@@ -361,29 +361,29 @@ mod _p {
 
 /// Error category constants.
 pub mod category {
-    use super::ErrorCategory as C;
+    use super::ErrorCategory as _C;
 
     /// Glyph errors category.
-    pub const GLYPH: C = C::new(0);
+    pub const GLYPH: _C = _C::new(0);
 
     /// Layout errors category.
-    pub const LAYOUT: C = C::new(1);
+    pub const LAYOUT: _C = _C::new(1);
 }
 
 
 /// Error kind constants.
 pub mod kind {
-    use super::ErrorKind as EK;
-    use super::category as c;
+    use super::ErrorKind as _EK;
+    use super::category as _c;
 
     /// Glyph is invalid.
-    pub const BAD_GLYPH: EK = EK::new(c::GLYPH, 1);
+    pub const BAD_GLYPH: _EK = _EK::new(_c::GLYPH, 1);
 
     /// Font is missing.
-    pub const NO_FONT: EK = EK::new(c::GLYPH, 2);
+    pub const NO_FONT: _EK = _EK::new(_c::GLYPH, 2);
 
     /// Line overflows.
-    pub const OVERFLOW: EK = EK::new(c::LAYOUT, 1);
+    pub const OVERFLOW: _EK = _EK::new(_c::LAYOUT, 1);
 }
 
 

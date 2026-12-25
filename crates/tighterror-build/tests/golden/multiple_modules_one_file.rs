@@ -30,7 +30,7 @@ pub mod internal_errors {
         /// Returns the name of the error category.
         #[inline]
         pub fn name(&self) -> &'static str {
-            _cn::A[self.0 as usize]
+            _cn::A_[self.0 as usize]
         }
 
     }
@@ -112,13 +112,13 @@ pub mod internal_errors {
         /// Returns the error kind name.
         #[inline]
         pub fn name(&self) -> &'static str {
-            _n::A[self.category_value() as usize][self.variant_value() as usize]
+            _n::A_[self.category_value() as usize][self.variant_value() as usize]
         }
 
 
         #[inline]
         fn display(&self) -> &'static str {
-            _d::A[self.category_value() as usize][self.variant_value() as usize]
+            _d::A_[self.category_value() as usize][self.variant_value() as usize]
         }
 
 
@@ -304,37 +304,37 @@ pub mod internal_errors {
     mod _cn {
         pub const PARSER: &str = "PARSER";
         pub const PROCESSOR: &str = "PROCESSOR";
-        pub static A: [&str; 2] = [PARSER, PROCESSOR];
+        pub static A_: [&str; 2] = [PARSER, PROCESSOR];
     }
 
     mod _n {
         pub(crate) mod parser {
             pub(crate) const BAD_FILE: &str = "BAD_FILE";
-            pub static A: [&str; 2] = ["", BAD_FILE];
+            pub static A_: [&str; 2] = ["", BAD_FILE];
         }
 
         pub(crate) mod processor {
             pub(crate) const BAD_FILE: &str = "BAD_FILE";
             pub(crate) const BAD_STATE: &str = "BAD_STATE";
-            pub static A: [&str; 3] = ["", BAD_FILE, BAD_STATE];
+            pub static A_: [&str; 3] = ["", BAD_FILE, BAD_STATE];
         }
 
-        pub static A: [&[&str]; 2] = [&parser::A, &processor::A];
+        pub static A_: [&[&str]; 2] = [&parser::A_, &processor::A_];
     }
 
     mod _d {
         pub(crate) mod parser {
             pub(crate) const BAD_FILE: &str = "Configuration file is malformed.";
-            pub static A: [&str; 2] = ["", BAD_FILE];
+            pub static A_: [&str; 2] = ["", BAD_FILE];
         }
 
         pub(crate) mod processor {
             pub(crate) const BAD_FILE: &str = "Processor file is malformed or missing.";
             pub(crate) const BAD_STATE: &str = "Internal error, state mismatch.";
-            pub static A: [&str; 3] = ["", BAD_FILE, BAD_STATE];
+            pub static A_: [&str; 3] = ["", BAD_FILE, BAD_STATE];
         }
 
-        pub static A: [&[&str]; 2] = [&parser::A, &processor::A];
+        pub static A_: [&[&str]; 2] = [&parser::A_, &processor::A_];
     }
 
     mod _p {
@@ -363,41 +363,41 @@ pub mod internal_errors {
 
     /// Error category constants.
     pub mod category {
-        use super::ErrorCategory as C;
+        use super::ErrorCategory as _C;
 
         /// Parser errors category.
-        pub const PARSER: C = C::new(0);
+        pub const PARSER: _C = _C::new(0);
 
         /// Processor errors category.
-        pub const PROCESSOR: C = C::new(1);
+        pub const PROCESSOR: _C = _C::new(1);
     }
 
 
     /// Error kind constants.
     pub mod kind {
-        use super::ErrorKind as EK;
-        use super::category as c;
+        use super::ErrorKind as _EK;
+        use super::category as _c;
 
         /// Parser category error kind constants.
         pub mod parser {
-            use super::c;
-            use super::EK;
+            use super::_c;
+            use super::_EK;
 
             /// Configuration file is malformed.
-            pub const BAD_FILE: EK = EK::new(c::PARSER, 1);
+            pub const BAD_FILE: _EK = _EK::new(_c::PARSER, 1);
         }
 
 
         /// Processor category error kind constants.
         pub mod processor {
-            use super::c;
-            use super::EK;
+            use super::_c;
+            use super::_EK;
 
             /// Processor file is malformed or missing.
-            pub const BAD_FILE: EK = EK::new(c::PROCESSOR, 1);
+            pub const BAD_FILE: _EK = _EK::new(_c::PROCESSOR, 1);
 
             /// Internal error, state mismatch.
-            pub const BAD_STATE: EK = EK::new(c::PROCESSOR, 2);
+            pub const BAD_STATE: _EK = _EK::new(_c::PROCESSOR, 2);
         }
 
     }
@@ -573,7 +573,7 @@ pub mod errors {
         /// Returns the name of the error category.
         #[inline]
         pub fn name(&self) -> &'static str {
-            _cn::A[self.0 as usize]
+            _cn::A_[self.0 as usize]
         }
 
     }
@@ -651,13 +651,13 @@ pub mod errors {
         /// Returns the error kind name.
         #[inline]
         pub fn name(&self) -> &'static str {
-            _n::A[self.category_value() as usize][self.variant_value() as usize]
+            _n::A_[self.category_value() as usize][self.variant_value() as usize]
         }
 
 
         #[inline]
         fn display(&self) -> &'static str {
-            _d::A[self.category_value() as usize][self.variant_value() as usize]
+            _d::A_[self.category_value() as usize][self.variant_value() as usize]
         }
 
 
@@ -839,51 +839,51 @@ pub mod errors {
         pub const PARSING: &str = "PARSING";
         pub const PROCESSING: &str = "PROCESSING";
         pub const GENERAL: &str = "GENERAL";
-        pub static A: [&str; 3] = [PARSING, PROCESSING, GENERAL];
+        pub static A_: [&str; 3] = [PARSING, PROCESSING, GENERAL];
     }
 
     mod _n {
         pub(crate) mod parsing {
             pub(crate) const BAD_TOKEN: &str = "BAD_TOKEN";
             pub(crate) const QUEUE_FULL: &str = "QUEUE_FULL";
-            pub static A: [&str; 3] = ["", BAD_TOKEN, QUEUE_FULL];
+            pub static A_: [&str; 3] = ["", BAD_TOKEN, QUEUE_FULL];
         }
 
         pub(crate) mod processing {
             pub(crate) const OUT_OF_MEMORY: &str = "OUT_OF_MEMORY";
             pub(crate) const QUEUE_FULL: &str = "QUEUE_FULL";
-            pub static A: [&str; 3] = ["", OUT_OF_MEMORY, QUEUE_FULL];
+            pub static A_: [&str; 3] = ["", OUT_OF_MEMORY, QUEUE_FULL];
         }
 
         pub(crate) mod general {
             pub(crate) const BAD_ARG: &str = "BAD_ARG";
             pub(crate) const TIMEOUT: &str = "TIMEOUT";
-            pub static A: [&str; 3] = ["", BAD_ARG, TIMEOUT];
+            pub static A_: [&str; 3] = ["", BAD_ARG, TIMEOUT];
         }
 
-        pub static A: [&[&str]; 3] = [&parsing::A, &processing::A, &general::A];
+        pub static A_: [&[&str]; 3] = [&parsing::A_, &processing::A_, &general::A_];
     }
 
     mod _d {
         pub(crate) mod parsing {
             pub(crate) const BAD_TOKEN: &str = "Decoded an invalid token.";
             pub(crate) const QUEUE_FULL: &str = "Parsing queue is full.";
-            pub static A: [&str; 3] = ["", BAD_TOKEN, QUEUE_FULL];
+            pub static A_: [&str; 3] = ["", BAD_TOKEN, QUEUE_FULL];
         }
 
         pub(crate) mod processing {
             pub(crate) const OUT_OF_MEMORY: &str = "Memory pool is empty.";
             pub(crate) const QUEUE_FULL: &str = "Processing queue is full.";
-            pub static A: [&str; 3] = ["", OUT_OF_MEMORY, QUEUE_FULL];
+            pub static A_: [&str; 3] = ["", OUT_OF_MEMORY, QUEUE_FULL];
         }
 
         pub(crate) mod general {
             pub(crate) const BAD_ARG: &str = "Invalid argument received.";
             pub(crate) const TIMEOUT: &str = "Operation timed out.";
-            pub static A: [&str; 3] = ["", BAD_ARG, TIMEOUT];
+            pub static A_: [&str; 3] = ["", BAD_ARG, TIMEOUT];
         }
 
-        pub static A: [&[&str]; 3] = [&parsing::A, &processing::A, &general::A];
+        pub static A_: [&[&str]; 3] = [&parsing::A_, &processing::A_, &general::A_];
     }
 
     mod _p {
@@ -912,54 +912,54 @@ pub mod errors {
 
     /// Error category constants.
     pub mod category {
-        use super::McErrorCategory as C;
+        use super::McErrorCategory as _C;
 
         /// Parsing errors category.
-        pub const PARSING: C = C::new(0);
+        pub const PARSING: _C = _C::new(0);
 
         /// Processing errors category.
-        pub const PROCESSING: C = C::new(1);
+        pub const PROCESSING: _C = _C::new(1);
 
         /// General errors category.
-        pub const GENERAL: C = C::new(2);
+        pub const GENERAL: _C = _C::new(2);
     }
 
 
     /// Error kind constants.
     pub mod kind {
-        use super::McErrorKind as EK;
-        use super::category as c;
+        use super::McErrorKind as _EK;
+        use super::category as _c;
 
         /// Parsing category error kind constants.
         pub mod parsing {
-            use super::c;
-            use super::EK;
+            use super::_c;
+            use super::_EK;
 
             /// Decoded an invalid token.
-            pub const BAD_TOKEN: EK = EK::new(c::PARSING, 1);
+            pub const BAD_TOKEN: _EK = _EK::new(_c::PARSING, 1);
 
             /// Parsing queue is full.
-            pub const QUEUE_FULL: EK = EK::new(c::PARSING, 2);
+            pub const QUEUE_FULL: _EK = _EK::new(_c::PARSING, 2);
         }
 
 
         /// Processing category error kind constants.
         pub mod processing {
-            use super::c;
-            use super::EK;
+            use super::_c;
+            use super::_EK;
 
             /// Memory pool is empty.
-            pub const OUT_OF_MEMORY: EK = EK::new(c::PROCESSING, 1);
+            pub const OUT_OF_MEMORY: _EK = _EK::new(_c::PROCESSING, 1);
 
             /// Processing queue is full.
-            pub const QUEUE_FULL: EK = EK::new(c::PROCESSING, 2);
+            pub const QUEUE_FULL: _EK = _EK::new(_c::PROCESSING, 2);
         }
 
 
         /// General category error kind constants.
         pub mod general {
-            use super::c;
-            use super::EK;
+            use super::_c;
+            use super::_EK;
 
             /**
  * An invalid argument was received.
@@ -977,10 +977,10 @@ pub mod errors {
  * let e: Error = BAD_ARG.into();
  * ```
  */
-            pub const BAD_ARG: EK = EK::new(c::GENERAL, 1);
+            pub const BAD_ARG: _EK = _EK::new(_c::GENERAL, 1);
 
             /// Operation timed out.
-            pub const TIMEOUT: EK = EK::new(c::GENERAL, 2);
+            pub const TIMEOUT: _EK = _EK::new(_c::GENERAL, 2);
         }
 
     }

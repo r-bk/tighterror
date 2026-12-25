@@ -27,7 +27,7 @@ impl ErrorCategory {
     /// Returns the name of the error category.
     #[inline]
     pub fn name(&self) -> &'static str {
-        _cn::A[self.0 as usize]
+        _cn::A_[self.0 as usize]
     }
 
 }
@@ -109,13 +109,13 @@ impl ErrorKind {
     /// Returns the error kind name.
     #[inline]
     pub fn name(&self) -> &'static str {
-        _n::A[self.category_value() as usize][self.variant_value() as usize]
+        _n::A_[self.category_value() as usize][self.variant_value() as usize]
     }
 
 
     #[inline]
     fn display(&self) -> &'static str {
-        _d::A[self.category_value() as usize][self.variant_value() as usize]
+        _d::A_[self.category_value() as usize][self.variant_value() as usize]
     }
 
 
@@ -523,13 +523,13 @@ impl ::core::convert::From<::std::io::Error> for Error {
 mod _cn {
     pub const GENERAL: &str = "GENERAL";
     pub const IO: &str = "IO";
-    pub static A: [&str; 2] = [GENERAL, IO];
+    pub static A_: [&str; 2] = [GENERAL, IO];
 }
 
 mod _n {
     pub(crate) mod general {
         pub(crate) const BAD_ARG: &str = "BAD_ARG";
-        pub static A: [&str; 2] = ["", BAD_ARG];
+        pub static A_: [&str; 2] = ["", BAD_ARG];
     }
 
     pub(crate) mod io {
@@ -572,7 +572,7 @@ mod _n {
         pub(crate) const UNSUPPORTED: &str = "UNSUPPORTED";
         pub(crate) const UNEXPECTED_EOF: &str = "UNEXPECTED_EOF";
         pub(crate) const OUT_OF_MEMORY: &str = "OUT_OF_MEMORY";
-        pub static A: [&str; 40] = [
+        pub static A_: [&str; 40] = [
             "",
             OTHER,
             NOT_FOUND,
@@ -617,13 +617,13 @@ mod _n {
 
     }
 
-    pub static A: [&[&str]; 2] = [&general::A, &io::A];
+    pub static A_: [&[&str]; 2] = [&general::A_, &io::A_];
 }
 
 mod _d {
     pub(crate) mod general {
         pub(crate) const BAD_ARG: &str = "Invalid argument.";
-        pub static A: [&str; 2] = ["", BAD_ARG];
+        pub static A_: [&str; 2] = ["", BAD_ARG];
     }
 
     pub(crate) mod io {
@@ -666,7 +666,7 @@ mod _d {
         pub(crate) const UNSUPPORTED: &str = "unsupported";
         pub(crate) const UNEXPECTED_EOF: &str = "unexpected end of file";
         pub(crate) const OUT_OF_MEMORY: &str = "out of memory";
-        pub static A: [&str; 40] = [
+        pub static A_: [&str; 40] = [
             "",
             OTHER,
             NOT_FOUND,
@@ -711,7 +711,7 @@ mod _d {
 
     }
 
-    pub static A: [&[&str]; 2] = [&general::A, &io::A];
+    pub static A_: [&[&str]; 2] = [&general::A_, &io::A_];
 }
 
 mod _p {
@@ -743,140 +743,140 @@ mod _p {
 
 /// Error category constants.
 pub mod category {
-    use super::ErrorCategory as C;
+    use super::ErrorCategory as _C;
 
     /// General errors.
-    pub const GENERAL: C = C::new(0);
+    pub const GENERAL: _C = _C::new(0);
 
     /// I/O errors.
-    pub const IO: C = C::new(1);
+    pub const IO: _C = _C::new(1);
 }
 
 
 /// Error kind constants.
 pub mod kind {
-    use super::ErrorKind as EK;
-    use super::category as c;
+    use super::ErrorKind as _EK;
+    use super::category as _c;
 
     /// Invalid argument.
-    pub const BAD_ARG: EK = EK::new(c::GENERAL, 1);
+    pub const BAD_ARG: _EK = _EK::new(_c::GENERAL, 1);
 
     /// The [`std::io::ErrorKind::Other`] kind, and the kinds that have no constant of their own.
-    pub const OTHER: EK = EK::new(c::IO, 1);
+    pub const OTHER: _EK = _EK::new(_c::IO, 1);
 
     /// The [`std::io::ErrorKind::NotFound`] kind.
-    pub const NOT_FOUND: EK = EK::new(c::IO, 2);
+    pub const NOT_FOUND: _EK = _EK::new(_c::IO, 2);
 
     /// The [`std::io::ErrorKind::PermissionDenied`] kind.
-    pub const PERMISSION_DENIED: EK = EK::new(c::IO, 3);
+    pub const PERMISSION_DENIED: _EK = _EK::new(_c::IO, 3);
 
     /// The [`std::io::ErrorKind::ConnectionRefused`] kind.
-    pub const CONNECTION_REFUSED: EK = EK::new(c::IO, 4);
+    pub const CONNECTION_REFUSED: _EK = _EK::new(_c::IO, 4);
 
     /// The [`std::io::ErrorKind::ConnectionReset`] kind.
-    pub const CONNECTION_RESET: EK = EK::new(c::IO, 5);
+    pub const CONNECTION_RESET: _EK = _EK::new(_c::IO, 5);
 
     /// The [`std::io::ErrorKind::HostUnreachable`] kind.
-    pub const HOST_UNREACHABLE: EK = EK::new(c::IO, 6);
+    pub const HOST_UNREACHABLE: _EK = _EK::new(_c::IO, 6);
 
     /// The [`std::io::ErrorKind::NetworkUnreachable`] kind.
-    pub const NETWORK_UNREACHABLE: EK = EK::new(c::IO, 7);
+    pub const NETWORK_UNREACHABLE: _EK = _EK::new(_c::IO, 7);
 
     /// The [`std::io::ErrorKind::ConnectionAborted`] kind.
-    pub const CONNECTION_ABORTED: EK = EK::new(c::IO, 8);
+    pub const CONNECTION_ABORTED: _EK = _EK::new(_c::IO, 8);
 
     /// The [`std::io::ErrorKind::NotConnected`] kind.
-    pub const NOT_CONNECTED: EK = EK::new(c::IO, 9);
+    pub const NOT_CONNECTED: _EK = _EK::new(_c::IO, 9);
 
     /// The [`std::io::ErrorKind::AddrInUse`] kind.
-    pub const ADDR_IN_USE: EK = EK::new(c::IO, 10);
+    pub const ADDR_IN_USE: _EK = _EK::new(_c::IO, 10);
 
     /// The [`std::io::ErrorKind::AddrNotAvailable`] kind.
-    pub const ADDR_NOT_AVAILABLE: EK = EK::new(c::IO, 11);
+    pub const ADDR_NOT_AVAILABLE: _EK = _EK::new(_c::IO, 11);
 
     /// The [`std::io::ErrorKind::NetworkDown`] kind.
-    pub const NETWORK_DOWN: EK = EK::new(c::IO, 12);
+    pub const NETWORK_DOWN: _EK = _EK::new(_c::IO, 12);
 
     /// The [`std::io::ErrorKind::BrokenPipe`] kind.
-    pub const BROKEN_PIPE: EK = EK::new(c::IO, 13);
+    pub const BROKEN_PIPE: _EK = _EK::new(_c::IO, 13);
 
     /// The [`std::io::ErrorKind::AlreadyExists`] kind.
-    pub const ALREADY_EXISTS: EK = EK::new(c::IO, 14);
+    pub const ALREADY_EXISTS: _EK = _EK::new(_c::IO, 14);
 
     /// The [`std::io::ErrorKind::WouldBlock`] kind.
-    pub const WOULD_BLOCK: EK = EK::new(c::IO, 15);
+    pub const WOULD_BLOCK: _EK = _EK::new(_c::IO, 15);
 
     /// The [`std::io::ErrorKind::NotADirectory`] kind.
-    pub const NOT_A_DIRECTORY: EK = EK::new(c::IO, 16);
+    pub const NOT_A_DIRECTORY: _EK = _EK::new(_c::IO, 16);
 
     /// The [`std::io::ErrorKind::IsADirectory`] kind.
-    pub const IS_A_DIRECTORY: EK = EK::new(c::IO, 17);
+    pub const IS_A_DIRECTORY: _EK = _EK::new(_c::IO, 17);
 
     /// The [`std::io::ErrorKind::DirectoryNotEmpty`] kind.
-    pub const DIRECTORY_NOT_EMPTY: EK = EK::new(c::IO, 18);
+    pub const DIRECTORY_NOT_EMPTY: _EK = _EK::new(_c::IO, 18);
 
     /// The [`std::io::ErrorKind::ReadOnlyFilesystem`] kind.
-    pub const READ_ONLY_FILESYSTEM: EK = EK::new(c::IO, 19);
+    pub const READ_ONLY_FILESYSTEM: _EK = _EK::new(_c::IO, 19);
 
     /// The [`std::io::ErrorKind::StaleNetworkFileHandle`] kind.
-    pub const STALE_NETWORK_FILE_HANDLE: EK = EK::new(c::IO, 20);
+    pub const STALE_NETWORK_FILE_HANDLE: _EK = _EK::new(_c::IO, 20);
 
     /// The [`std::io::ErrorKind::InvalidInput`] kind.
-    pub const INVALID_INPUT: EK = EK::new(c::IO, 21);
+    pub const INVALID_INPUT: _EK = _EK::new(_c::IO, 21);
 
     /// The [`std::io::ErrorKind::InvalidData`] kind.
-    pub const INVALID_DATA: EK = EK::new(c::IO, 22);
+    pub const INVALID_DATA: _EK = _EK::new(_c::IO, 22);
 
     /// The [`std::io::ErrorKind::TimedOut`] kind.
-    pub const TIMED_OUT: EK = EK::new(c::IO, 23);
+    pub const TIMED_OUT: _EK = _EK::new(_c::IO, 23);
 
     /// The [`std::io::ErrorKind::WriteZero`] kind.
-    pub const WRITE_ZERO: EK = EK::new(c::IO, 24);
+    pub const WRITE_ZERO: _EK = _EK::new(_c::IO, 24);
 
     /// The [`std::io::ErrorKind::StorageFull`] kind.
-    pub const STORAGE_FULL: EK = EK::new(c::IO, 25);
+    pub const STORAGE_FULL: _EK = _EK::new(_c::IO, 25);
 
     /// The [`std::io::ErrorKind::NotSeekable`] kind.
-    pub const NOT_SEEKABLE: EK = EK::new(c::IO, 26);
+    pub const NOT_SEEKABLE: _EK = _EK::new(_c::IO, 26);
 
     /// The [`std::io::ErrorKind::QuotaExceeded`] kind.
-    pub const QUOTA_EXCEEDED: EK = EK::new(c::IO, 27);
+    pub const QUOTA_EXCEEDED: _EK = _EK::new(_c::IO, 27);
 
     /// The [`std::io::ErrorKind::FileTooLarge`] kind.
-    pub const FILE_TOO_LARGE: EK = EK::new(c::IO, 28);
+    pub const FILE_TOO_LARGE: _EK = _EK::new(_c::IO, 28);
 
     /// The [`std::io::ErrorKind::ResourceBusy`] kind.
-    pub const RESOURCE_BUSY: EK = EK::new(c::IO, 29);
+    pub const RESOURCE_BUSY: _EK = _EK::new(_c::IO, 29);
 
     /// The [`std::io::ErrorKind::ExecutableFileBusy`] kind.
-    pub const EXECUTABLE_FILE_BUSY: EK = EK::new(c::IO, 30);
+    pub const EXECUTABLE_FILE_BUSY: _EK = _EK::new(_c::IO, 30);
 
     /// The [`std::io::ErrorKind::Deadlock`] kind.
-    pub const DEADLOCK: EK = EK::new(c::IO, 31);
+    pub const DEADLOCK: _EK = _EK::new(_c::IO, 31);
 
     /// The [`std::io::ErrorKind::CrossesDevices`] kind.
-    pub const CROSSES_DEVICES: EK = EK::new(c::IO, 32);
+    pub const CROSSES_DEVICES: _EK = _EK::new(_c::IO, 32);
 
     /// The [`std::io::ErrorKind::TooManyLinks`] kind.
-    pub const TOO_MANY_LINKS: EK = EK::new(c::IO, 33);
+    pub const TOO_MANY_LINKS: _EK = _EK::new(_c::IO, 33);
 
     /// The [`std::io::ErrorKind::InvalidFilename`] kind.
-    pub const INVALID_FILENAME: EK = EK::new(c::IO, 34);
+    pub const INVALID_FILENAME: _EK = _EK::new(_c::IO, 34);
 
     /// The [`std::io::ErrorKind::ArgumentListTooLong`] kind.
-    pub const ARGUMENT_LIST_TOO_LONG: EK = EK::new(c::IO, 35);
+    pub const ARGUMENT_LIST_TOO_LONG: _EK = _EK::new(_c::IO, 35);
 
     /// The [`std::io::ErrorKind::Interrupted`] kind.
-    pub const INTERRUPTED: EK = EK::new(c::IO, 36);
+    pub const INTERRUPTED: _EK = _EK::new(_c::IO, 36);
 
     /// The [`std::io::ErrorKind::Unsupported`] kind.
-    pub const UNSUPPORTED: EK = EK::new(c::IO, 37);
+    pub const UNSUPPORTED: _EK = _EK::new(_c::IO, 37);
 
     /// The [`std::io::ErrorKind::UnexpectedEof`] kind.
-    pub const UNEXPECTED_EOF: EK = EK::new(c::IO, 38);
+    pub const UNEXPECTED_EOF: _EK = _EK::new(_c::IO, 38);
 
     /// The [`std::io::ErrorKind::OutOfMemory`] kind.
-    pub const OUT_OF_MEMORY: EK = EK::new(c::IO, 39);
+    pub const OUT_OF_MEMORY: _EK = _EK::new(_c::IO, 39);
 }
 
 

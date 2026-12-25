@@ -27,7 +27,7 @@ impl ErrorCategory {
     /// Returns the name of the error category.
     #[inline]
     pub fn name(&self) -> &'static str {
-        _cn::A[self.0 as usize]
+        _cn::A_[self.0 as usize]
     }
 
 }
@@ -149,7 +149,7 @@ impl ErrorKind {
                 )
             }
 
-            _ => _n::A[self.category_value() as usize][self.variant_value() as usize],
+            _ => _n::A_[self.category_value() as usize][self.variant_value() as usize],
         }
 
     }
@@ -157,7 +157,7 @@ impl ErrorKind {
 
     #[inline]
     fn display(&self) -> &'static str {
-        _d::A[self.category_value() as usize][self.variant_value() as usize]
+        _d::A_[self.category_value() as usize][self.variant_value() as usize]
     }
 
 
@@ -633,7 +633,7 @@ mod _cn {
     pub const IO: &str = "IO";
     pub const GENERAL: &str = "GENERAL";
     pub const TEXT: &str = "TEXT";
-    pub static A: [&str; 4] = [ARGS, IO, GENERAL, TEXT];
+    pub static A_: [&str; 4] = [ARGS, IO, GENERAL, TEXT];
 }
 
 mod _n {
@@ -643,7 +643,7 @@ mod _n {
         pub(crate) const NO_VALUE: &str = "NO_VALUE";
         pub(crate) const BAD_NUMBER: &str = "BAD_NUMBER";
         pub(crate) const TOO_MANY: &str = "TOO_MANY";
-        pub static A: [&str; 6] = [
+        pub static A_: [&str; 6] = [
             "",
             NO_SUCH_OPTION,
             CONFLICTING_OPTIONS,
@@ -657,15 +657,15 @@ mod _n {
     pub(crate) mod io {
         pub(crate) const NO_SUCH_FILE: &str = "NO_SUCH_FILE";
         pub(crate) const KIND: &str = "KIND";
-        pub static A: [&str; 3] = ["", NO_SUCH_FILE, KIND];
+        pub static A_: [&str; 3] = ["", NO_SUCH_FILE, KIND];
     }
 
     pub(crate) mod general {
         pub(crate) const TIMEOUT: &str = "TIMEOUT";
-        pub static A: [&str; 2] = ["", TIMEOUT];
+        pub static A_: [&str; 2] = ["", TIMEOUT];
     }
 
-    pub static A: [&[&str]; 4] = [&args::A, &io::A, &general::A, &[]];
+    pub static A_: [&[&str]; 4] = [&args::A_, &io::A_, &general::A_, &[]];
 }
 
 mod _d {
@@ -676,7 +676,7 @@ mod _d {
         const NO_VALUE: &str = _n::args::NO_VALUE;
         pub(crate) const BAD_NUMBER: &str = "An option takes a number.";
         pub(crate) const TOO_MANY: &str = "The command line has too many arguments.";
-        pub static A: [&str; 6] = [
+        pub static A_: [&str; 6] = [
             "",
             NO_SUCH_OPTION,
             CONFLICTING_OPTIONS,
@@ -690,15 +690,15 @@ mod _d {
     pub(crate) mod io {
         pub(crate) const NO_SUCH_FILE: &str = "The file doesn't exist.";
         pub(crate) const KIND: &str = "The kind of the file isn't supported.";
-        pub static A: [&str; 3] = ["", NO_SUCH_FILE, KIND];
+        pub static A_: [&str; 3] = ["", NO_SUCH_FILE, KIND];
     }
 
     pub(crate) mod general {
         pub(crate) const TIMEOUT: &str = "Operation timed out.";
-        pub static A: [&str; 2] = ["", TIMEOUT];
+        pub static A_: [&str; 2] = ["", TIMEOUT];
     }
 
-    pub static A: [&[&str]; 4] = [&args::A, &io::A, &general::A, &[]];
+    pub static A_: [&[&str]; 4] = [&args::A_, &io::A_, &general::A_, &[]];
 }
 
 mod _p {
@@ -742,50 +742,50 @@ mod _p {
 
 /// Error category constants.
 pub mod category {
-    use super::ErrorCategory as C;
+    use super::ErrorCategory as _C;
 
     /// Command line errors category.
-    pub const ARGS: C = C::new(0);
+    pub const ARGS: _C = _C::new(0);
 
     /// I/O errors category.
-    pub const IO: C = C::new(1);
+    pub const IO: _C = _C::new(1);
 
     /// General errors category.
-    pub const GENERAL: C = C::new(2);
+    pub const GENERAL: _C = _C::new(2);
 
     /// Errors of the text crate.
-    pub const TEXT: C = C::new(3);
+    pub const TEXT: _C = _C::new(3);
 }
 
 
 /// Error kind constants.
 pub mod kind {
-    use super::ErrorKind as EK;
-    use super::category as c;
+    use super::ErrorKind as _EK;
+    use super::category as _c;
 
     /// The command line has an unknown option.
-    pub const NO_SUCH_OPTION: EK = EK::new(c::ARGS, 1);
+    pub const NO_SUCH_OPTION: _EK = _EK::new(_c::ARGS, 1);
 
     /// The options don't go together.
-    pub const CONFLICTING_OPTIONS: EK = EK::new(c::ARGS, 2);
+    pub const CONFLICTING_OPTIONS: _EK = _EK::new(_c::ARGS, 2);
 
     /// An option lacks its value.
-    pub const NO_VALUE: EK = EK::new(c::ARGS, 3);
+    pub const NO_VALUE: _EK = _EK::new(_c::ARGS, 3);
 
     /// An option takes a number.
-    pub const BAD_NUMBER: EK = EK::new(c::ARGS, 4);
+    pub const BAD_NUMBER: _EK = _EK::new(_c::ARGS, 4);
 
     /// The command line has too many arguments.
-    pub const TOO_MANY: EK = EK::new(c::ARGS, 5);
+    pub const TOO_MANY: _EK = _EK::new(_c::ARGS, 5);
 
     /// The file doesn't exist.
-    pub const NO_SUCH_FILE: EK = EK::new(c::IO, 1);
+    pub const NO_SUCH_FILE: _EK = _EK::new(_c::IO, 1);
 
     /// The kind of the file isn't supported.
-    pub const KIND: EK = EK::new(c::IO, 2);
+    pub const KIND: _EK = _EK::new(_c::IO, 2);
 
     /// Operation timed out.
-    pub const TIMEOUT: EK = EK::new(c::GENERAL, 1);
+    pub const TIMEOUT: _EK = _EK::new(_c::GENERAL, 1);
 }
 
 

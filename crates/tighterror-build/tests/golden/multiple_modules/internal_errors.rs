@@ -27,7 +27,7 @@ impl ErrorCategory {
     /// Returns the name of the error category.
     #[inline]
     pub fn name(&self) -> &'static str {
-        _cn::A[self.0 as usize]
+        _cn::A_[self.0 as usize]
     }
 
 }
@@ -109,13 +109,13 @@ impl ErrorKind {
     /// Returns the error kind name.
     #[inline]
     pub fn name(&self) -> &'static str {
-        _n::A[self.category_value() as usize][self.variant_value() as usize]
+        _n::A_[self.category_value() as usize][self.variant_value() as usize]
     }
 
 
     #[inline]
     fn display(&self) -> &'static str {
-        _d::A[self.category_value() as usize][self.variant_value() as usize]
+        _d::A_[self.category_value() as usize][self.variant_value() as usize]
     }
 
 
@@ -299,37 +299,37 @@ impl ::core::error::Error for Error {}
 mod _cn {
     pub const PARSER: &str = "PARSER";
     pub const PROCESSOR: &str = "PROCESSOR";
-    pub static A: [&str; 2] = [PARSER, PROCESSOR];
+    pub static A_: [&str; 2] = [PARSER, PROCESSOR];
 }
 
 mod _n {
     pub(crate) mod parser {
         pub(crate) const BAD_FILE: &str = "BAD_FILE";
-        pub static A: [&str; 2] = ["", BAD_FILE];
+        pub static A_: [&str; 2] = ["", BAD_FILE];
     }
 
     pub(crate) mod processor {
         pub(crate) const BAD_FILE: &str = "BAD_FILE";
         pub(crate) const BAD_STATE: &str = "BAD_STATE";
-        pub static A: [&str; 3] = ["", BAD_FILE, BAD_STATE];
+        pub static A_: [&str; 3] = ["", BAD_FILE, BAD_STATE];
     }
 
-    pub static A: [&[&str]; 2] = [&parser::A, &processor::A];
+    pub static A_: [&[&str]; 2] = [&parser::A_, &processor::A_];
 }
 
 mod _d {
     pub(crate) mod parser {
         pub(crate) const BAD_FILE: &str = "Configuration file is malformed.";
-        pub static A: [&str; 2] = ["", BAD_FILE];
+        pub static A_: [&str; 2] = ["", BAD_FILE];
     }
 
     pub(crate) mod processor {
         pub(crate) const BAD_FILE: &str = "Processor file is malformed or missing.";
         pub(crate) const BAD_STATE: &str = "Internal error, state mismatch.";
-        pub static A: [&str; 3] = ["", BAD_FILE, BAD_STATE];
+        pub static A_: [&str; 3] = ["", BAD_FILE, BAD_STATE];
     }
 
-    pub static A: [&[&str]; 2] = [&parser::A, &processor::A];
+    pub static A_: [&[&str]; 2] = [&parser::A_, &processor::A_];
 }
 
 mod _p {
@@ -358,41 +358,41 @@ mod _p {
 
 /// Error category constants.
 pub mod category {
-    use super::ErrorCategory as C;
+    use super::ErrorCategory as _C;
 
     /// Parser errors category.
-    pub const PARSER: C = C::new(0);
+    pub const PARSER: _C = _C::new(0);
 
     /// Processor errors category.
-    pub const PROCESSOR: C = C::new(1);
+    pub const PROCESSOR: _C = _C::new(1);
 }
 
 
 /// Error kind constants.
 pub mod kind {
-    use super::ErrorKind as EK;
-    use super::category as c;
+    use super::ErrorKind as _EK;
+    use super::category as _c;
 
     /// Parser category error kind constants.
     pub mod parser {
-        use super::c;
-        use super::EK;
+        use super::_c;
+        use super::_EK;
 
         /// Configuration file is malformed.
-        pub const BAD_FILE: EK = EK::new(c::PARSER, 1);
+        pub const BAD_FILE: _EK = _EK::new(_c::PARSER, 1);
     }
 
 
     /// Processor category error kind constants.
     pub mod processor {
-        use super::c;
-        use super::EK;
+        use super::_c;
+        use super::_EK;
 
         /// Processor file is malformed or missing.
-        pub const BAD_FILE: EK = EK::new(c::PROCESSOR, 1);
+        pub const BAD_FILE: _EK = _EK::new(_c::PROCESSOR, 1);
 
         /// Internal error, state mismatch.
-        pub const BAD_STATE: EK = EK::new(c::PROCESSOR, 2);
+        pub const BAD_STATE: _EK = _EK::new(_c::PROCESSOR, 2);
     }
 
 }

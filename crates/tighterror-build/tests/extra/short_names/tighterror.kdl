@@ -1,0 +1,77 @@
+module flat {
+    spec {
+        flat-kinds #true
+    }
+    category A {
+        spec { category-type #true; }
+        error A
+    }
+    category B { error B; }
+    category C {
+        spec { category-type #true; }
+        error C
+    }
+    category D { error D; }
+    category E { error E; }
+    category F { error F; }
+    category G { error G; }
+    category H { error H; }
+    category I { error I; }
+    category J { error J; }
+    category K { error K; }
+    category L { error L; }
+    category M { error M; }
+    category N { error N; }
+    category O { error O; }
+    category P { error P; }
+    category Q { error Q; }
+    category R { error R; }
+    category S { error S; }
+    category T { error T; }
+    category U { error U; }
+    category V { error V; }
+    category W { error W; }
+    category X { error X; }
+    category Y { error Y; }
+    category Z { error Z; }
+    category Ek { error EK; }
+}
+
+module nested {
+    spec {
+        flat-kinds #false
+    }
+    category A {
+        spec { category-type #true; }
+        error A
+    }
+    category B { error B; }
+    category C {
+        spec { category-type #true; }
+        error C
+    }
+    category D { error D; }
+    category E { error E; }
+    category F { error F; }
+    category G { error G; }
+    category H { error H; }
+    category I { error I; }
+    category J { error J; }
+    category K { error K; }
+    category L { error L; }
+    category M { error M; }
+    category N { error N; }
+    category O { error O; }
+    category P { error P; }
+    category Q { error Q; }
+    category R { error R; }
+    category S { error S; }
+    category T { error T; }
+    category U { error U; }
+    category V { error V; }
+    category W { error W; }
+    category X { error X; }
+    category Y { error Y; }
+    category Z { error Z; }
+    category Ek { error EK; }
+}

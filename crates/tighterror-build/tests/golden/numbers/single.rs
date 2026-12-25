@@ -27,7 +27,7 @@ impl ErrorCategory {
     /// Returns the name of the error category.
     #[inline]
     pub fn name(&self) -> &'static str {
-        _cn::A[self.0 as usize]
+        _cn::A_[self.0 as usize]
     }
 
 }
@@ -110,13 +110,13 @@ impl ErrorKind {
     /// Returns the error kind name.
     #[inline]
     pub fn name(&self) -> &'static str {
-        _n::A[self.category_value() as usize][self.variant_value() as usize]
+        _n::A_[self.category_value() as usize][self.variant_value() as usize]
     }
 
 
     #[inline]
     fn display(&self) -> &'static str {
-        _d::A[self.category_value() as usize][self.variant_value() as usize]
+        _d::A_[self.category_value() as usize][self.variant_value() as usize]
     }
 
 
@@ -130,7 +130,7 @@ impl ErrorKind {
     /// Creates an error kind from a raw value of the underlying Rust type.
     #[inline]
     pub fn from_value(value: _p::R) -> ::core::option::Option<Self> {
-        if value <= _p::VAR_MAXES[0] && !_n::A[0][value as usize].is_empty() {
+        if value <= _p::VAR_MAXES[0] && !_n::A_[0][value as usize].is_empty() {
             ::core::num::NonZero::new(value).map(Self)
         } else {
             ::core::option::Option::None
@@ -297,27 +297,27 @@ impl ::core::error::Error for Error {}
 
 mod _cn {
     pub const GENERAL: &str = "GENERAL";
-    pub static A: [&str; 1] = [GENERAL];
+    pub static A_: [&str; 1] = [GENERAL];
 }
 
 mod _n {
     pub(crate) mod general {
         pub(crate) const BAD_ARG: &str = "BAD_ARG";
         pub(crate) const TIMEOUT: &str = "TIMEOUT";
-        pub static A: [&str; 4] = ["", BAD_ARG, "", TIMEOUT];
+        pub static A_: [&str; 4] = ["", BAD_ARG, "", TIMEOUT];
     }
 
-    pub static A: [&[&str]; 1] = [&general::A];
+    pub static A_: [&[&str]; 1] = [&general::A_];
 }
 
 mod _d {
     pub(crate) mod general {
         pub(crate) const BAD_ARG: &str = "Invalid argument.";
         pub(crate) const TIMEOUT: &str = "Operation timed out.";
-        pub static A: [&str; 4] = ["", BAD_ARG, "", TIMEOUT];
+        pub static A_: [&str; 4] = ["", BAD_ARG, "", TIMEOUT];
     }
 
-    pub static A: [&[&str]; 1] = [&general::A];
+    pub static A_: [&[&str]; 1] = [&general::A_];
 }
 
 mod _p {
@@ -345,23 +345,23 @@ mod _p {
 
 /// Error category constants.
 pub mod category {
-    use super::ErrorCategory as C;
+    use super::ErrorCategory as _C;
 
     /// General errors.
-    pub const GENERAL: C = C::new(0);
+    pub const GENERAL: _C = _C::new(0);
 }
 
 
 /// Error kind constants.
 pub mod kind {
-    use super::ErrorKind as EK;
-    use super::category as c;
+    use super::ErrorKind as _EK;
+    use super::category as _c;
 
     /// Invalid argument.
-    pub const BAD_ARG: EK = EK::new(c::GENERAL, 1);
+    pub const BAD_ARG: _EK = _EK::new(_c::GENERAL, 1);
 
     /// Operation timed out.
-    pub const TIMEOUT: EK = EK::new(c::GENERAL, 3);
+    pub const TIMEOUT: _EK = _EK::new(_c::GENERAL, 3);
 }
 
 
