@@ -73,6 +73,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - the generated unit tests compile in a crate on the 2018 edition.
+- the generation no longer panics for a module with more than 128 categories
+  that all wrap the errors of other crates.
+- an update of an output file that isn't valid UTF-8 reports a failed read.
+  Until now it reported a failed write.
 
 ## [0.0.25], [b-0.0.25], [c-0.0.25] - 2026-11-30
 
