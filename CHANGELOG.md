@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - the generated code compiles when a category is named `A` or `C`, or an error
   is named `A` or `EK`. A generated file kept in source control changes when
   it is regenerated.
+- an update of an output file keeps its permissions. Until now it left the
+  file readable only by its owner on Unix.
+- a failed update no longer leaves a `tighterror.*.rs` file next to the output
+  file.
 
 ## [0.1.2], [b-0.1.2], [c-0.1.2] - 2026-12-25
 
