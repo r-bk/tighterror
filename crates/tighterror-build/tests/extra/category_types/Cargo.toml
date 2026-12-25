@@ -1,6 +1,6 @@
 [package]
 name = "test_category_types"
-edition = "2024"
+edition.workspace = true
 version = "0.0.0"
 
 [dependencies]

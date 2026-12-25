@@ -75,7 +75,7 @@ const CASES: &[Case] = &[
     ),
     Case {
         separate_files: true,
-        ..build_case("tests/extra/edition_2024/tighterror.kdl", "edition_2024")
+        ..build_case("tests/extra/module_docs/tighterror.kdl", "module_docs")
     },
     build_case("tests/extra/minimal/tighterror.kdl", "minimal.rs"),
     build_case(

@@ -1,6 +1,6 @@
 [package]
 name = "test_minimal_255_variants"
-edition = "2021"
+edition.workspace = true
 version = "0.0.0"
 
 [dependencies]

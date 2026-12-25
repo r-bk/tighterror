@@ -1,6 +1,6 @@
 [package]
 name = "test_flat_kinds"
-edition = "2021"
+edition.workspace = true
 version = "0.0.0"
 
 [dependencies]
