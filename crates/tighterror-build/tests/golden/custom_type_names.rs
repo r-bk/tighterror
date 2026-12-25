@@ -23,7 +23,7 @@ impl IcErrorCategory {
     /// Returns the name of the error category.
     #[inline]
     pub fn name(&self) -> &'static str {
-        _cn::A[self.0 as usize]
+        _cn::A_[self.0 as usize]
     }
 
 }
@@ -102,13 +102,13 @@ impl IcErrorKind {
     /// Returns the error kind name.
     #[inline]
     pub fn name(&self) -> &'static str {
-        _n::A[self.category_value() as usize][self.variant_value() as usize]
+        _n::A_[self.category_value() as usize][self.variant_value() as usize]
     }
 
 
     #[inline]
     fn display(&self) -> &'static str {
-        _d::A[self.category_value() as usize][self.variant_value() as usize]
+        _d::A_[self.category_value() as usize][self.variant_value() as usize]
     }
 
 
@@ -372,7 +372,7 @@ impl<T> ::core::convert::From<GeneralError> for ::core::result::Result<T, IcErro
 
 mod _cn {
     pub const GENERAL: &str = "GENERAL";
-    pub static A: [&str; 1] = [GENERAL];
+    pub static A_: [&str; 1] = [GENERAL];
 }
 
 mod _n {
@@ -380,10 +380,16 @@ mod _n {
         pub(crate) const FAILED_TO_OPEN_FILE: &str = "FAILED_TO_OPEN_FILE";
         pub(crate) const BAD_INPUT: &str = "BAD_INPUT";
         pub(crate) const LONG_DESCRIPTION: &str = "LONG_DESCRIPTION";
-        pub static A: [&str; 4] = ["", FAILED_TO_OPEN_FILE, BAD_INPUT, LONG_DESCRIPTION];
+        pub static A_: [&str; 4] = [
+            "",
+            FAILED_TO_OPEN_FILE,
+            BAD_INPUT,
+            LONG_DESCRIPTION,
+        ];
+
     }
 
-    pub static A: [&[&str]; 1] = [&general::A];
+    pub static A_: [&[&str]; 1] = [&general::A_];
 }
 
 mod _d {
@@ -392,10 +398,16 @@ mod _d {
         pub(crate) const FAILED_TO_OPEN_FILE: &str = "Input file could not be open.";
         pub(crate) const BAD_INPUT: &str = "Input file has invalid format.";
         const LONG_DESCRIPTION: &str = _n::general::LONG_DESCRIPTION;
-        pub static A: [&str; 4] = ["", FAILED_TO_OPEN_FILE, BAD_INPUT, LONG_DESCRIPTION];
+        pub static A_: [&str; 4] = [
+            "",
+            FAILED_TO_OPEN_FILE,
+            BAD_INPUT,
+            LONG_DESCRIPTION,
+        ];
+
     }
 
-    pub static A: [&[&str]; 1] = [&general::A];
+    pub static A_: [&[&str]; 1] = [&general::A_];
 }
 
 mod _p {
@@ -423,23 +435,23 @@ mod _p {
 
 /// Error category constants.
 pub mod category {
-    use super::IcErrorCategory as C;
+    use super::IcErrorCategory as _C;
 
     /// General error category.
-    pub const GENERAL: C = C::new(0);
+    pub const GENERAL: _C = _C::new(0);
 }
 
 
 /// Error kind constants.
 pub mod kind {
-    use super::IcErrorKind as EK;
-    use super::category as c;
+    use super::IcErrorKind as _EK;
+    use super::category as _c;
 
     /// Input file could not be open.
-    pub const FAILED_TO_OPEN_FILE: EK = EK::new(c::GENERAL, 1);
+    pub const FAILED_TO_OPEN_FILE: _EK = _EK::new(_c::GENERAL, 1);
 
     /// Input file has invalid format.
-    pub const BAD_INPUT: EK = EK::new(c::GENERAL, 2);
+    pub const BAD_INPUT: _EK = _EK::new(_c::GENERAL, 2);
 
     /**
  * This is an example for a long doc string.
@@ -447,7 +459,7 @@ pub mod kind {
  * It continues on several lines. And can include Rust doc-string
  * formatting [`String`].
  */
-    pub const LONG_DESCRIPTION: EK = EK::new(c::GENERAL, 3);
+    pub const LONG_DESCRIPTION: _EK = _EK::new(_c::GENERAL, 3);
 }
 
 

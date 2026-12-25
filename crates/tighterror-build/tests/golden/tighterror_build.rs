@@ -28,7 +28,7 @@ impl TbErrorCategory {
     /// Returns the name of the error category.
     #[inline]
     pub fn name(&self) -> &'static str {
-        _cn::A[self.0 as usize]
+        _cn::A_[self.0 as usize]
     }
 
 }
@@ -110,13 +110,13 @@ impl TbErrorKind {
     /// Returns the error kind name.
     #[inline]
     pub fn name(&self) -> &'static str {
-        _n::A[self.category_value() as usize][self.variant_value() as usize]
+        _n::A_[self.category_value() as usize][self.variant_value() as usize]
     }
 
 
     #[inline]
     fn display(&self) -> &'static str {
-        _d::A[self.category_value() as usize][self.variant_value() as usize]
+        _d::A_[self.category_value() as usize][self.variant_value() as usize]
     }
 
 
@@ -300,7 +300,7 @@ impl ::core::error::Error for TbError {}
 mod _cn {
     pub const PARSER: &str = "PARSER";
     pub const CODER: &str = "CODER";
-    pub static A: [&str; 2] = [PARSER, CODER];
+    pub static A_: [&str; 2] = [PARSER, CODER];
 }
 
 mod _n {
@@ -324,7 +324,7 @@ mod _n {
         pub(crate) const BAD_ENUM_VALUE: &str = "BAD_ENUM_VALUE";
         pub(crate) const NON_UNIQUE_NUMBER: &str = "NON_UNIQUE_NUMBER";
         pub(crate) const NUMBER_OUT_OF_RANGE: &str = "NUMBER_OUT_OF_RANGE";
-        pub static A: [&str; 20] = [
+        pub static A_: [&str; 20] = [
             "",
             BAD_IDENTIFIER_CHARACTERS,
             BAD_IDENTIFIER_CASE,
@@ -362,7 +362,7 @@ mod _n {
         pub(crate) const OUT_DIR_NOT_SET: &str = "OUT_DIR_NOT_SET";
         pub(crate) const REPR_TOO_NARROW: &str = "REPR_TOO_NARROW";
         pub(crate) const VARIANT_BITS_TOO_NARROW: &str = "VARIANT_BITS_TOO_NARROW";
-        pub static A: [&str; 13] = [
+        pub static A_: [&str; 13] = [
             "",
             CATEGORY_REQUIRED,
             ERROR_REQUIRED,
@@ -380,7 +380,7 @@ mod _n {
 
     }
 
-    pub static A: [&[&str]; 2] = [&parser::A, &coder::A];
+    pub static A_: [&[&str]; 2] = [&parser::A_, &coder::A_];
 }
 
 mod _d {
@@ -404,7 +404,7 @@ mod _d {
         pub(crate) const BAD_ENUM_VALUE: &str = "Specification value is not one of the allowed values.";
         pub(crate) const NON_UNIQUE_NUMBER: &str = "A number is not unique.";
         pub(crate) const NUMBER_OUT_OF_RANGE: &str = "A number is out of its range.";
-        pub static A: [&str; 20] = [
+        pub static A_: [&str; 20] = [
             "",
             BAD_IDENTIFIER_CHARACTERS,
             BAD_IDENTIFIER_CASE,
@@ -442,7 +442,7 @@ mod _d {
         pub(crate) const OUT_DIR_NOT_SET: &str = "Environment variable OUT_DIR isn't set.";
         pub(crate) const REPR_TOO_NARROW: &str = "The underlying type has too few bits for the error kinds.";
         pub(crate) const VARIANT_BITS_TOO_NARROW: &str = "The variant bits are too few for the error numbers.";
-        pub static A: [&str; 13] = [
+        pub static A_: [&str; 13] = [
             "",
             CATEGORY_REQUIRED,
             ERROR_REQUIRED,
@@ -460,7 +460,7 @@ mod _d {
 
     }
 
-    pub static A: [&[&str]; 2] = [&parser::A, &coder::A];
+    pub static A_: [&[&str]; 2] = [&parser::A_, &coder::A_];
 }
 
 mod _p {
@@ -489,112 +489,112 @@ mod _p {
 
 /// Error category constants.
 pub mod category {
-    use super::TbErrorCategory as C;
+    use super::TbErrorCategory as _C;
 
     /// Parser errors category.
-    pub const PARSER: C = C::new(0);
+    pub const PARSER: _C = _C::new(0);
 
     /// Coder errors category.
-    pub const CODER: C = C::new(1);
+    pub const CODER: _C = _C::new(1);
 }
 
 
 /// Error kind constants.
 pub mod kind {
-    use super::TbErrorKind as EK;
-    use super::category as c;
+    use super::TbErrorKind as _EK;
+    use super::category as _c;
 
     /// Identifier contains unsupported characters.
-    pub const BAD_IDENTIFIER_CHARACTERS: EK = EK::new(c::PARSER, 1);
+    pub const BAD_IDENTIFIER_CHARACTERS: _EK = _EK::new(_c::PARSER, 1);
 
     /// Identifier is specified in an unsupported case.
-    pub const BAD_IDENTIFIER_CASE: EK = EK::new(c::PARSER, 2);
+    pub const BAD_IDENTIFIER_CASE: _EK = _EK::new(_c::PARSER, 2);
 
     /// KDL deserialization has failed.
-    pub const BAD_KDL: EK = EK::new(c::PARSER, 3);
+    pub const BAD_KDL: _EK = _EK::new(_c::PARSER, 3);
 
     /// Identifier is not valid on module-level.
-    pub const BAD_MODULE_IDENTIFIER: EK = EK::new(c::PARSER, 4);
+    pub const BAD_MODULE_IDENTIFIER: _EK = _EK::new(_c::PARSER, 4);
 
     /// Invalid name.
-    pub const BAD_NAME: EK = EK::new(c::PARSER, 5);
+    pub const BAD_NAME: _EK = _EK::new(_c::PARSER, 5);
 
     /// An object attribute is invalid.
-    pub const BAD_OBJECT_ATTRIBUTE: EK = EK::new(c::PARSER, 6);
+    pub const BAD_OBJECT_ATTRIBUTE: _EK = _EK::new(_c::PARSER, 6);
 
     /// Specification filename extension is not supported or is missing.
-    pub const BAD_SPEC_FILE_EXTENSION: EK = EK::new(c::PARSER, 7);
+    pub const BAD_SPEC_FILE_EXTENSION: _EK = _EK::new(_c::PARSER, 7);
 
     /// Specification contains an invalid root-level keyword.
-    pub const BAD_ROOT_LEVEL_KEYWORD: EK = EK::new(c::PARSER, 8);
+    pub const BAD_ROOT_LEVEL_KEYWORD: _EK = _EK::new(_c::PARSER, 8);
 
     /// Specification value type is invalid.
-    pub const BAD_VALUE_TYPE: EK = EK::new(c::PARSER, 9);
+    pub const BAD_VALUE_TYPE: _EK = _EK::new(_c::PARSER, 9);
 
     /// An identifier cannot be an empty string.
-    pub const EMPTY_IDENTIFIER: EK = EK::new(c::PARSER, 10);
+    pub const EMPTY_IDENTIFIER: _EK = _EK::new(_c::PARSER, 10);
 
     /// Empty list of objects is not allowed.
-    pub const EMPTY_LIST: EK = EK::new(c::PARSER, 11);
+    pub const EMPTY_LIST: _EK = _EK::new(_c::PARSER, 11);
 
     /// Specification file couldn't be opened.
-    pub const FAILED_TO_OPEN_SPEC_FILE: EK = EK::new(c::PARSER, 12);
+    pub const FAILED_TO_OPEN_SPEC_FILE: _EK = _EK::new(_c::PARSER, 12);
 
     /// Specification lacks a mandatory attribute.
-    pub const MISSING_ATTRIBUTE: EK = EK::new(c::PARSER, 13);
+    pub const MISSING_ATTRIBUTE: _EK = _EK::new(_c::PARSER, 13);
 
     /// A name is not unique.
-    pub const NON_UNIQUE_NAME: EK = EK::new(c::PARSER, 14);
+    pub const NON_UNIQUE_NAME: _EK = _EK::new(_c::PARSER, 14);
 
     /// Specification file couldn't be found.
-    pub const SPEC_FILE_NOT_FOUND: EK = EK::new(c::PARSER, 15);
+    pub const SPEC_FILE_NOT_FOUND: _EK = _EK::new(_c::PARSER, 15);
 
     /// Collision of names between different items.
-    pub const NAME_COLLISION: EK = EK::new(c::PARSER, 16);
+    pub const NAME_COLLISION: _EK = _EK::new(_c::PARSER, 16);
 
     /// Specification value is not one of the allowed values.
-    pub const BAD_ENUM_VALUE: EK = EK::new(c::PARSER, 17);
+    pub const BAD_ENUM_VALUE: _EK = _EK::new(_c::PARSER, 17);
 
     /// A number is not unique.
-    pub const NON_UNIQUE_NUMBER: EK = EK::new(c::PARSER, 18);
+    pub const NON_UNIQUE_NUMBER: _EK = _EK::new(_c::PARSER, 18);
 
     /// A number is out of its range.
-    pub const NUMBER_OUT_OF_RANGE: EK = EK::new(c::PARSER, 19);
+    pub const NUMBER_OUT_OF_RANGE: _EK = _EK::new(_c::PARSER, 19);
 
     /// At least one category must be defined.
-    pub const CATEGORY_REQUIRED: EK = EK::new(c::CODER, 1);
+    pub const CATEGORY_REQUIRED: _EK = _EK::new(_c::CODER, 1);
 
     /// At least one error must be defined.
-    pub const ERROR_REQUIRED: EK = EK::new(c::CODER, 2);
+    pub const ERROR_REQUIRED: _EK = _EK::new(_c::CODER, 2);
 
     /// Generated code tokens couldn't be parsed.
-    pub const FAILED_TO_PARSE_TOKENS: EK = EK::new(c::CODER, 3);
+    pub const FAILED_TO_PARSE_TOKENS: _EK = _EK::new(_c::CODER, 3);
 
     /// Output file couldn't be read.
-    pub const FAILED_TO_READ_OUTPUT_FILE: EK = EK::new(c::CODER, 4);
+    pub const FAILED_TO_READ_OUTPUT_FILE: _EK = _EK::new(_c::CODER, 4);
 
     /// Output file couldn't be written.
-    pub const FAILED_TO_WRITE_OUTPUT_FILE: EK = EK::new(c::CODER, 5);
+    pub const FAILED_TO_WRITE_OUTPUT_FILE: _EK = _EK::new(_c::CODER, 5);
 
     /// Rustfmt tool exited with an error.
-    pub const RUSTFMT_FAILED: EK = EK::new(c::CODER, 6);
+    pub const RUSTFMT_FAILED: _EK = _EK::new(_c::CODER, 6);
 
     /// Rustfmt tool isn't found.
-    pub const RUSTFMT_NOT_FOUND: EK = EK::new(c::CODER, 7);
+    pub const RUSTFMT_NOT_FOUND: _EK = _EK::new(_c::CODER, 7);
 
     /// The number of required bits exceeds the largest supported type u64.
-    pub const TOO_MANY_BITS: EK = EK::new(c::CODER, 8);
+    pub const TOO_MANY_BITS: _EK = _EK::new(_c::CODER, 8);
 
     /// Output path is not a directory.
-    pub const OUTPUT_PATH_NOT_DIRECTORY: EK = EK::new(c::CODER, 9);
+    pub const OUTPUT_PATH_NOT_DIRECTORY: _EK = _EK::new(_c::CODER, 9);
 
     /// Environment variable OUT_DIR isn't set.
-    pub const OUT_DIR_NOT_SET: EK = EK::new(c::CODER, 10);
+    pub const OUT_DIR_NOT_SET: _EK = _EK::new(_c::CODER, 10);
 
     /// The underlying type has too few bits for the error kinds.
-    pub const REPR_TOO_NARROW: EK = EK::new(c::CODER, 11);
+    pub const REPR_TOO_NARROW: _EK = _EK::new(_c::CODER, 11);
 
     /// The variant bits are too few for the error numbers.
-    pub const VARIANT_BITS_TOO_NARROW: EK = EK::new(c::CODER, 12);
+    pub const VARIANT_BITS_TOO_NARROW: _EK = _EK::new(_c::CODER, 12);
 }
 

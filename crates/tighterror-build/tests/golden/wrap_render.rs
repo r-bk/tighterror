@@ -27,7 +27,7 @@ impl ErrorCategory {
     /// Returns the name of the error category.
     #[inline]
     pub fn name(&self) -> &'static str {
-        _cn::A[self.0 as usize]
+        _cn::A_[self.0 as usize]
     }
 
 }
@@ -149,7 +149,7 @@ impl ErrorKind {
                 )
             }
 
-            _ => _n::A[self.category_value() as usize][self.variant_value() as usize],
+            _ => _n::A_[self.category_value() as usize][self.variant_value() as usize],
         }
 
     }
@@ -157,7 +157,7 @@ impl ErrorKind {
 
     #[inline]
     fn display(&self) -> &'static str {
-        _d::A[self.category_value() as usize][self.variant_value() as usize]
+        _d::A_[self.category_value() as usize][self.variant_value() as usize]
     }
 
 
@@ -388,27 +388,27 @@ impl ::core::convert::From<test_wrap_text::errors::Error> for Error {
 mod _cn {
     pub const GENERAL: &str = "GENERAL";
     pub const TEXT: &str = "TEXT";
-    pub static A: [&str; 2] = [GENERAL, TEXT];
+    pub static A_: [&str; 2] = [GENERAL, TEXT];
 }
 
 mod _n {
     pub(crate) mod general {
         pub(crate) const TIMEOUT: &str = "TIMEOUT";
         pub(crate) const BAD_ARG: &str = "BAD_ARG";
-        pub static A: [&str; 3] = ["", TIMEOUT, BAD_ARG];
+        pub static A_: [&str; 3] = ["", TIMEOUT, BAD_ARG];
     }
 
-    pub static A: [&[&str]; 2] = [&general::A, &[]];
+    pub static A_: [&[&str]; 2] = [&general::A_, &[]];
 }
 
 mod _d {
     pub(crate) mod general {
         pub(crate) const TIMEOUT: &str = "Operation timed out.";
         pub(crate) const BAD_ARG: &str = "Invalid argument received.";
-        pub static A: [&str; 3] = ["", TIMEOUT, BAD_ARG];
+        pub static A_: [&str; 3] = ["", TIMEOUT, BAD_ARG];
     }
 
-    pub static A: [&[&str]; 2] = [&general::A, &[]];
+    pub static A_: [&[&str]; 2] = [&general::A_, &[]];
 }
 
 mod _p {
@@ -452,26 +452,26 @@ mod _p {
 
 /// Error category constants.
 pub mod category {
-    use super::ErrorCategory as C;
+    use super::ErrorCategory as _C;
 
     /// General errors category.
-    pub const GENERAL: C = C::new(0);
+    pub const GENERAL: _C = _C::new(0);
 
     /// Errors of the text crate.
-    pub const TEXT: C = C::new(1);
+    pub const TEXT: _C = _C::new(1);
 }
 
 
 /// Error kind constants.
 pub mod kind {
-    use super::ErrorKind as EK;
-    use super::category as c;
+    use super::ErrorKind as _EK;
+    use super::category as _c;
 
     /// Operation timed out.
-    pub const TIMEOUT: EK = EK::new(c::GENERAL, 1);
+    pub const TIMEOUT: _EK = _EK::new(_c::GENERAL, 1);
 
     /// Invalid argument received.
-    pub const BAD_ARG: EK = EK::new(c::GENERAL, 2);
+    pub const BAD_ARG: _EK = _EK::new(_c::GENERAL, 2);
 }
 
 
