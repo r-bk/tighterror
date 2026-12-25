@@ -34,6 +34,7 @@ pub struct ModuleSpec {
     /// The underlying type of the error kind
     pub repr: Option<ReprType>,
     pub variant_bits: Option<usize>,
+    pub explicit_layout: Option<bool>,
     /// Module categories
     pub categories: Vec<CategorySpec>,
 }
@@ -167,6 +168,10 @@ impl ModuleSpec {
 
     pub fn flat_kinds(&self) -> bool {
         self.flat_kinds.unwrap_or(DEFAULT_FLAT_KINDS)
+    }
+
+    pub fn explicit_layout(&self) -> bool {
+        self.explicit_layout.unwrap_or(DEFAULT_EXPLICIT_LAYOUT)
     }
 
     pub fn cat_has_category_type(&self, c: &CategorySpec) -> bool {

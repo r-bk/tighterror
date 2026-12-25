@@ -148,6 +148,8 @@ module errors {
         doc-from-display #true
         category-type #true
         repr u32
+        variant-bits 4
+        explicit-layout #false
     }
     category General {
         error BAD_FILE
@@ -171,6 +173,8 @@ module errors {
     assert_eq!(m.oes.doc_from_display, Some(true));
     assert_eq!(m.category_type, Some(true));
     assert_eq!(m.repr, Some(ReprType::U32));
+    assert_eq!(m.variant_bits, Some(4));
+    assert_eq!(m.explicit_layout, Some(false));
 }
 
 // Checks the values of the `repr` setting: the four unsigned integer types
@@ -1062,5 +1066,64 @@ fn test_variant_bits() {
 
     // it is a module setting only
     let s = in_category("spec { variant-bits 4 }", "error A");
+    assert_eq!(kind(&s), BAD_OBJECT_ATTRIBUTE);
+}
+
+// Checks the `explicit-layout` module setting: with it, a module sets
+// `repr`, `variant-bits` and the number of every category and error. It
+// simulates a complete module, and the same module with one of them removed.
+#[test]
+fn test_explicit_layout() {
+    log_init();
+    let layout = "explicit-layout #true; repr u16; variant-bits 8";
+    let module = |spec: &str, categories: &str| {
+        format!("module errors {{\n spec {{ {spec} }}\n {categories}\n}}\n")
+    };
+    let own = "category Parser num=0 { error BAD_TOKEN num=1; error FULL num=3 }";
+    let wrapping = "category Text num=2 { spec { wrap-error-type t::E; wrap-kind-type t::K } }";
+
+    // a module with every setting is accepted, holes and wrapping included
+    let s = module(layout, &format!("{own}\n{wrapping}"));
+    let m = &KdlParser::parse_str(&s).unwrap().modules[0];
+    assert_eq!(m.explicit_layout, Some(true));
+
+    // a number may come from the node's `spec` too
+    let categories = "category Parser { spec { num 0 }; error BAD_TOKEN { spec { num 1 } } }";
+    assert!(KdlParser::parse_str(&module(layout, categories)).is_ok());
+
+    // a missing module setting is rejected
+    for spec in [
+        "explicit-layout #true",
+        "explicit-layout #true; repr u16",
+        "explicit-layout #true; variant-bits 8",
+    ] {
+        assert_eq!(kind(&module(spec, own)), MISSING_ATTRIBUTE, "{spec}");
+    }
+
+    // a missing number is rejected, on a category, a wrapping category, the
+    // only error of a category, an error after a numbered one, and an error
+    // and a category that take the number of the next one
+    for categories in [
+        "category Parser { error BAD_TOKEN num=1 }",
+        "category Parser num=0 { error BAD_TOKEN num=1 }\ncategory Text { spec { wrap-error-type t::E; wrap-kind-type t::K } }",
+        "category Parser num=0 { error BAD_TOKEN }",
+        "category Parser num=0 { error BAD_TOKEN num=1; error FULL }",
+        "category Parser num=0 { error BAD_TOKEN num=1; error NEW; error FULL num=2 }",
+        "category Parser num=0 { error BAD_TOKEN num=1 }\ncategory New { error NEW num=1 }\ncategory Io num=1 { error NOT_FOUND num=1 }",
+    ] {
+        let s = module(layout, categories);
+        assert_eq!(kind(&s), MISSING_ATTRIBUTE, "{categories}");
+    }
+
+    // without the setting nothing is required
+    for spec in ["", "explicit-layout #false"] {
+        let s = module(spec, "category Parser { error BAD_TOKEN }");
+        assert!(KdlParser::parse_str(&s).is_ok(), "{spec}");
+    }
+
+    // it is a bool, and a module setting only
+    let s = with_module_spec("explicit-layout 1");
+    assert_eq!(kind(&s), BAD_VALUE_TYPE);
+    let s = in_category("spec { explicit-layout #true }", "error A");
     assert_eq!(kind(&s), BAD_OBJECT_ATTRIBUTE);
 }
