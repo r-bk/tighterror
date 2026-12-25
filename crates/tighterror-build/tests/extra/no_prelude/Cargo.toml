@@ -1,0 +1,15 @@
+[package]
+name = "test_no_prelude"
+edition.workspace = true
+version = "0.0.0"
+
+[lib]
+doc = false
+
+[dependencies]
+test_wrap_render = { path = "../wrap_render" }
+test_wrap_text = { path = "../wrap_text" }
+tighterror = { path = "../../../../.." }
+
+[build-dependencies]
+tighterror-build = { path = "../../.." }
