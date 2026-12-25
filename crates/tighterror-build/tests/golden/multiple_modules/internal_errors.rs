@@ -409,7 +409,7 @@ mod test {
         use category::*;
         use std::collections::HashSet;
         let cats: [ErrorCategory; 2] = [PARSER, PROCESSOR];
-        let set = HashSet::<ErrorCategory>::from_iter(cats);
+        let set: HashSet<ErrorCategory> = cats.iter().copied().collect();
         assert_eq!(set.len(), 2);
     }
 
@@ -456,7 +456,7 @@ mod test {
             processor::BAD_STATE,
         ];
 
-        let set = HashSet::<ErrorKind>::from_iter(errs);
+        let set: HashSet<ErrorKind> = errs.iter().copied().collect();
         assert_eq!(set.len(), 3);
     }
 
@@ -471,7 +471,7 @@ mod test {
             processor::BAD_STATE,
         ];
 
-        let set = HashSet::<_p::R>::from_iter(errs.iter().map(|ec| ec.value()));
+        let set: HashSet<_p::R> = errs.iter().map(|ec| ec.value()).collect();
         assert_eq!(set.len(), 3);
     }
 

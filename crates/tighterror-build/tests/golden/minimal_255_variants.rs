@@ -1643,7 +1643,7 @@ mod test {
         use category::*;
         use std::collections::HashSet;
         let cats: [ErrorCategory; 1] = [GENERAL];
-        let set = HashSet::<ErrorCategory>::from_iter(cats);
+        let set: HashSet<ErrorCategory> = cats.iter().copied().collect();
         assert_eq!(set.len(), 1);
     }
 
@@ -2698,7 +2698,7 @@ mod test {
             ERR254,
         ];
 
-        let set = HashSet::<ErrorKind>::from_iter(errs);
+        let set: HashSet<ErrorKind> = errs.iter().copied().collect();
         assert_eq!(set.len(), 255);
     }
 
@@ -2965,7 +2965,7 @@ mod test {
             ERR254,
         ];
 
-        let set = HashSet::<_p::R>::from_iter(errs.iter().map(|ec| ec.value()));
+        let set: HashSet<_p::R> = errs.iter().map(|ec| ec.value()).collect();
         assert_eq!(set.len(), 255);
     }
 
