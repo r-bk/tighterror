@@ -14,6 +14,7 @@ members = [
     "module_docs",
     "multiple_categories",
     "multiple_modules_one_file",
+    "no_prelude",
     "numbers",
     "variant_bits",
     "wrap_app",

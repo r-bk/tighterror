@@ -7,7 +7,7 @@ module errors {
         spec { doc "Command line errors category." }
         error NO_SUCH_OPTION display="The command line has an unknown option." {
             spec { format "no such option: {arg:?}" }
-            field arg type="std::ffi::OsString" {
+            field arg type="::std::ffi::OsString" {
                 spec { doc "The unknown option." }
             }
         }

@@ -396,7 +396,7 @@ pub enum ArgsError {
     NoSuchOption {
 
         /// The unknown option.
-        arg: std::ffi::OsString,
+        arg: ::std::ffi::OsString,
     },
 
     /// The options don't go together.
