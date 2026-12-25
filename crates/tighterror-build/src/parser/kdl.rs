@@ -158,12 +158,13 @@ impl<'a> KdlParser<'a> {
                     VARIANT_BITS => {
                         m.variant_bits = Some(self.number_in(key, sn, v, 1, MAX_VARIANT_BITS)?)
                     }
+                    EXPLICIT_LAYOUT => m.explicit_layout = Some(self.boolean(key, sn, v)?),
                     _ => return self.unknown_setting(MODULE, key, sn),
                 }
             }
         }
 
-        for c in children {
+        for c in &children {
             if c.name().value() != CATEGORY {
                 error!(
                     "{}: a module holds `spec` and `category` nodes, not `{}`",
@@ -198,6 +199,16 @@ impl<'a> KdlParser<'a> {
             n,
             check_category_name_uniqueness(m.categories.iter().map(|c| c.name.as_str())),
         )?;
+        self.at(n, check_explicit_layout(&m))?;
+        for (cn, c) in children.iter().zip(&m.categories) {
+            self.at(
+                cn,
+                check_numbers(
+                    "error",
+                    c.numbered_errors().map(|(n, e)| (n, e.name.as_str())),
+                ),
+            )?;
+        }
         self.at(
             n,
             check_numbers(
@@ -316,13 +327,6 @@ impl<'a> KdlParser<'a> {
         self.at(
             n,
             check_error_name_uniqueness(c.errors.iter().map(|e| e.name.as_str())),
-        )?;
-        self.at(
-            n,
-            check_numbers(
-                "error",
-                c.numbered_errors().map(|(n, e)| (n, e.name.as_str())),
-            ),
         )?;
 
         Ok(c)

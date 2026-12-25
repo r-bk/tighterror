@@ -333,6 +333,45 @@ where
     Ok(())
 }
 
+pub fn check_explicit_layout(m: &ModuleSpec) -> Result<(), TbError> {
+    if !m.explicit_layout() {
+        return Ok(());
+    }
+
+    let mut missing = Vec::new();
+    if m.repr.is_none() {
+        missing.push(format!("`{}`", kws::REPR));
+    }
+    if m.variant_bits.is_none() {
+        missing.push(format!("`{}`", kws::VARIANT_BITS));
+    }
+    for c in &m.categories {
+        if c.number.is_none() {
+            missing.push(format!("a `{}` on category `{}`", kws::NUM, c.name));
+        }
+        for e in c.errors.iter().filter(|e| e.number.is_none()) {
+            missing.push(format!(
+                "a `{}` on error `{}` of category `{}`",
+                kws::NUM,
+                e.name,
+                c.name
+            ));
+        }
+    }
+
+    for what in &missing {
+        log::error!(
+            "module `{}`: `{}` needs {what}",
+            m.name(),
+            kws::EXPLICIT_LAYOUT
+        );
+    }
+    missing
+        .is_empty()
+        .then_some(())
+        .ok_or_else(|| MISSING_ATTRIBUTE.into())
+}
+
 pub fn check_module_error_name_uniqueness<'a, I>(iter: I) -> Result<(), TbError>
 where
     I: IntoIterator<Item = &'a str>,

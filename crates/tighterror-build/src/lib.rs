@@ -161,6 +161,7 @@
 //! | `flat-kinds`           | bool    | `#true`         | Put all error kinds of the module in one namespace. |
 //! | `repr`                 | string  | see below       | Underlying type of the [Kind] struct.               |
 //! | `variant-bits`         | integer | see below       | Number of variant bits of the [Kind] struct.        |
+//! | `explicit-layout`      | bool    | `#false`        | Require `repr`, `variant-bits` and every `num`.     |
 //! | `doc-from-display`     | bool    | `#false`        | Default for the errors of the module.               |
 //! | `category-type`        | bool    | `#false`        | Default for the categories of the module.           |
 //!
@@ -184,6 +185,26 @@
 //! Set bits stay as the module gains errors, and the generation fails when
 //! an error number needs more than them. When the [wrapped][wrapped-errors]
 //! kinds need more, the compilation fails instead.
+//!
+//! `explicit-layout` makes the specification spell out the [Layout] of the
+//! error kinds. The generation then fails unless the module sets `repr` and
+//! `variant-bits`, and every category and error sets its `num`. So an error
+//! added without a number stops the generation rather than move the others:
+//!
+//! ```kdl
+//! module errors {
+//!     spec { explicit-layout #true; repr u16; variant-bits 8 }
+//!     category Parser num=0 {
+//!         error BAD_TOKEN num=1
+//!         error QUEUE_FULL num=3
+//!     }
+//! }
+//! ```
+//!
+//! The setting doesn't compare the specification with an earlier one, so it
+//! accepts a changed number, and a new error with the number of a removed one
+//! (see [numbers]). A category that [wraps][wrapped-errors] sets its `num`
+//! too, while the values of the wrapped kinds follow their own module.
 //!
 //! With `flat-kinds`, the error kinds are `kind::NAME`, so their names are
 //! unique in the module. With `flat-kinds #false` they move to a module per
@@ -343,8 +364,9 @@
 //! A module that sets `variant-bits` and keeps the numbers of its categories
 //! and errors keeps the value of every error kind, which `value()` returns,
 //! across versions of its crate. With `repr` set the type of the value stays
-//! too. A wrapped error kind keeps its value when the wrapped module keeps
-//! its own.
+//! too. The `explicit-layout` [module setting](#module-settings) checks that
+//! none of these settings is missing. A wrapped error kind keeps its value
+//! when the wrapped module keeps its own.
 //!
 //! [Error]: tighterror::Error
 //! [wrapped-errors]: tighterror#wrapped-errors
