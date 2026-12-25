@@ -24,6 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Until now this required `result-from-err-kind #false`.
 
+- the generated code compiles in a module that defines or imports names such
+  as `None`, `Option` or `core`. It names the items of `core` and `std` by
+  their full path, so a generated file kept in source control changes when it
+  is regenerated.
+
 ## [0.1.1], [b-0.1.1], [c-0.1.1] - 2026-12-25
 
 ### Changed
