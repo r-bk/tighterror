@@ -44,6 +44,10 @@ impl ModuleSpec {
         self.categories.iter().any(|c| c.wrapped.is_some())
     }
 
+    pub fn io_category(&self) -> Option<&CategorySpec> {
+        self.categories.iter().find(|c| c.io_error())
+    }
+
     pub fn error_number_max_lower_bound(&self) -> Option<usize> {
         self.categories
             .iter()

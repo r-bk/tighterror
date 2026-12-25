@@ -77,6 +77,10 @@ const CASES: &[Case] = &[
         separate_files: true,
         ..build_case("tests/extra/module_docs/tighterror.kdl", "module_docs")
     },
+    Case {
+        separate_files: true,
+        ..build_case("tests/extra/io_error/tighterror.kdl", "io_error")
+    },
     build_case("tests/extra/minimal/tighterror.kdl", "minimal.rs"),
     build_case(
         "tests/extra/minimal_255_variants/tighterror.kdl",
