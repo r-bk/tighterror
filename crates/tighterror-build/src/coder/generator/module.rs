@@ -90,7 +90,7 @@ impl<'a> ModuleGenerator<'a> {
     fn private_constants_tokens(&self) -> TokenStream {
         let wrapping = self.module.has_wrapped_categories();
         let repr_type = if wrapping && self.module.repr.is_none() {
-            quote! { <tighterror::Bits<KIND_BITS> as tighterror::Repr>::R }
+            quote! { <::tighterror::Bits<KIND_BITS> as ::tighterror::Repr>::R }
         } else {
             let ident = self.bits.repr_type.ident();
             quote! { #ident }
@@ -128,9 +128,9 @@ impl<'a> ModuleGenerator<'a> {
                     self.module.name(),
                     r.name()
                 );
-                quote! { const _: () = assert!(KIND_BITS <= R::BITS as usize, #msg); }
+                quote! { const _: () = ::core::assert!(KIND_BITS <= R::BITS as usize, #msg); }
             }
-            None => quote! { const _: () = assert!(KIND_BITS <= R::BITS as usize); },
+            None => quote! { const _: () = ::core::assert!(KIND_BITS <= R::BITS as usize); },
         };
 
         let variant_bits_check = match self.module.variant_bits {
@@ -140,7 +140,7 @@ impl<'a> ModuleGenerator<'a> {
                     self.module.name()
                 );
                 let set = Literal::usize_unsuffixed(set);
-                quote! { const _: () = assert!(VAR_BITS == #set, #msg); }
+                quote! { const _: () = ::core::assert!(VAR_BITS == #set, #msg); }
             }
             _ => TokenStream::default(),
         };
@@ -176,7 +176,7 @@ impl<'a> ModuleGenerator<'a> {
             #optional_tokens
             #kind_bits_check
             #variant_bits_check
-            const _: () = assert!(CAT_BITS <= usize::BITS as usize); // for casting to usize
+            const _: () = ::core::assert!(CAT_BITS <= usize::BITS as usize); // for casting to usize
             #var_bits_fn
         }
     }
@@ -184,9 +184,9 @@ impl<'a> ModuleGenerator<'a> {
     fn private_types(&self) -> TokenStream {
         quote! {
             pub(super) struct Ident<'a>(pub(super) &'a str);
-            impl core::fmt::Debug for Ident<'_> {
+            impl ::core::fmt::Debug for Ident<'_> {
                 #[inline]
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
                     f.pad(self.0)
                 }
             }
@@ -338,7 +338,15 @@ impl<'a> ModuleGenerator<'a> {
         let private_mod = private_mod_ident();
         quote! {
             #err_cat_doc
-            #[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
+            #[derive(
+                ::core::marker::Copy,
+                ::core::clone::Clone,
+                ::core::cmp::Eq,
+                ::core::cmp::PartialEq,
+                ::core::cmp::Ord,
+                ::core::cmp::PartialOrd,
+                ::core::hash::Hash
+            )]
             #[repr(transparent)]
             pub struct #err_cat_name(#private_mod::R);
 
@@ -365,16 +373,16 @@ impl<'a> ModuleGenerator<'a> {
                 }
             }
 
-            impl core::fmt::Display for #err_cat_name {
+            impl ::core::fmt::Display for #err_cat_name {
                 #[inline]
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
                     f.pad(self.name())
                 }
             }
 
-            impl core::fmt::Debug for #err_cat_name {
+            impl ::core::fmt::Debug for #err_cat_name {
                 #[inline]
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
                     f.debug_tuple(#err_cat_name_str)
                         .field(&#private_mod::Ident(self.name()))
                         .finish()
@@ -396,10 +404,10 @@ impl<'a> ModuleGenerator<'a> {
         let categories_mod = categories_mod_ident();
         let result_from_err_kind = if self.module.result_from_err_kind() {
             quote! {
-                impl<T> core::convert::From<#err_kind_name> for core::result::Result<T, #err_name> {
+                impl<T> ::core::convert::From<#err_kind_name> for ::core::result::Result<T, #err_name> {
                     #[inline]
                     fn from(v: #err_kind_name) -> Self {
-                        Err(v.into())
+                        ::core::result::Result::Err(::core::convert::Into::into(v))
                     }
                 }
             }
@@ -409,12 +417,12 @@ impl<'a> ModuleGenerator<'a> {
 
         let err_kind_new_tokens = if self.bits.category == 0 {
             quote! {
-                assert!(cat.0 == #private_mod::CAT_MAX);
-                Self(core::num::NonZero::new(variant).unwrap())
+                ::core::assert!(cat.0 == #private_mod::CAT_MAX);
+                Self(::core::num::NonZero::new(variant).unwrap())
             }
         } else {
             quote! {
-                Self(core::num::NonZero::new(cat.0 << #private_mod::VAR_BITS | variant).unwrap())
+                Self(::core::num::NonZero::new(cat.0 << #private_mod::VAR_BITS | variant).unwrap())
             }
         };
 
@@ -431,9 +439,9 @@ impl<'a> ModuleGenerator<'a> {
         };
         let own_from_value_tokens = quote! {
             if cat #category_max_comparison #private_mod::CAT_MAX && variant != 0 && variant <= #private_mod::VAR_MAXES[cat as usize] #hole_check {
-                core::num::NonZero::new(value).map(Self)
+                ::core::num::NonZero::new(value).map(Self)
             } else {
-                None
+                ::core::option::Option::None
             }
         };
         let single_hole_check = if self.module.has_error_holes() {
@@ -444,9 +452,9 @@ impl<'a> ModuleGenerator<'a> {
         let from_value_tokens = if self.bits.category == 0 {
             quote! {
                 if value <= #private_mod::VAR_MAXES[0] #single_hole_check {
-                    core::num::NonZero::new(value).map(Self)
+                    ::core::num::NonZero::new(value).map(Self)
                 } else {
-                    None
+                    ::core::option::Option::None
                 }
             }
         } else if self.module.has_wrapped_categories() {
@@ -456,7 +464,7 @@ impl<'a> ModuleGenerator<'a> {
                 quote! {
                     #categories_mod::#cat_ident => {
                         Self::wrapped_kind::<#kind_type>(variant)?;
-                        core::num::NonZero::new(value).map(Self)
+                        ::core::num::NonZero::new(value).map(Self)
                     }
                 }
             });
@@ -506,9 +514,17 @@ impl<'a> ModuleGenerator<'a> {
 
         quote! {
             #err_kind_doc
-            #[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
+            #[derive(
+                ::core::marker::Copy,
+                ::core::clone::Clone,
+                ::core::cmp::Eq,
+                ::core::cmp::PartialEq,
+                ::core::cmp::Ord,
+                ::core::cmp::PartialOrd,
+                ::core::hash::Hash
+            )]
             #[repr(transparent)]
-            pub struct #err_kind_name(core::num::NonZero<#private_mod::R>);
+            pub struct #err_kind_name(::core::num::NonZero<#private_mod::R>);
 
             impl #err_kind_name {
                 const fn new(cat: #err_cat_name, variant: #private_mod::R) -> Self {
@@ -552,7 +568,7 @@ impl<'a> ModuleGenerator<'a> {
 
                 #[doc = " Creates an error kind from a raw value of the underlying Rust type."]
                 #[inline]
-                pub fn from_value(value: #private_mod::R) -> Option<Self> {
+                pub fn from_value(value: #private_mod::R) -> ::core::option::Option<Self> {
                     #from_value_tokens
                 }
 
@@ -581,21 +597,21 @@ impl<'a> ModuleGenerator<'a> {
                 }
 
                 #[inline]
-                fn from_value(value: Self::R) -> Option<Self> {
+                fn from_value(value: Self::R) -> ::core::option::Option<Self> {
                     Self::from_value(value)
                 }
             }
 
-            impl core::fmt::Display for #err_kind_name {
+            impl ::core::fmt::Display for #err_kind_name {
                 #[inline]
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
                     f.pad(self.name())
                 }
             }
 
-            impl core::fmt::Debug for #err_kind_name {
+            impl ::core::fmt::Debug for #err_kind_name {
                 #[inline]
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
                     f.debug_struct(#err_kind_name_str)
                         .field("cat", &#private_mod::Ident(self.category().name()))
                         .field("var", &#private_mod::Ident(self.name()))
@@ -642,28 +658,28 @@ impl<'a> ModuleGenerator<'a> {
             const WRAPPED_BITS: [usize; #n_wrapped] = [#(#bits_iter),*];
 
             #[inline]
-            fn wrapped_kind<K>(variant: #private_mod::R) -> Option<K>
+            fn wrapped_kind<K>(variant: #private_mod::R) -> ::core::option::Option<K>
             where
                 K: tighterror::Kind,
-                K::R: core::convert::TryFrom<#private_mod::R>,
+                K::R: ::core::convert::TryFrom<#private_mod::R>,
             {
-                <K::R as core::convert::TryFrom<#private_mod::R>>::try_from(variant)
+                <K::R as ::core::convert::TryFrom<#private_mod::R>>::try_from(variant)
                     .ok()
                     .and_then(K::from_value)
             }
 
             #[doc = " Returns the wrapped error kind of type `K`, or `None` for a kind of another category."]
             #[inline]
-            pub fn wrapped<K>(&self) -> Option<K>
+            pub fn wrapped<K>(&self) -> ::core::option::Option<K>
             where
                 Self: tighterror::Wraps<K>,
                 K: tighterror::Kind,
-                K::R: core::convert::TryFrom<#private_mod::R>,
+                K::R: ::core::convert::TryFrom<#private_mod::R>,
             {
                 if self.category() == <Self as tighterror::Wraps<K>>::CATEGORY {
                     Self::wrapped_kind(self.variant_value())
                 } else {
-                    None
+                    ::core::option::Option::None
                 }
             }
         }
@@ -685,7 +701,7 @@ impl<'a> ModuleGenerator<'a> {
                     const CATEGORY: #err_cat_name = #categories_mod::#cat_ident;
                 }
 
-                impl core::convert::From<#kind_type> for #err_kind_name {
+                impl ::core::convert::From<#kind_type> for #err_kind_name {
                     #[inline]
                     fn from(k: #kind_type) -> Self {
                         Self::new(#categories_mod::#cat_ident, tighterror::Kind::value(&k) as #private_mod::R)
@@ -703,14 +719,14 @@ impl<'a> ModuleGenerator<'a> {
         let arms = c.errors.iter().map(|e| {
             let kind_const = self.err_kind_const_path(c, e);
             let io_kind = format_ident!("{}", e.variant_name());
-            quote! { #kind_const => Some(std::io::ErrorKind::#io_kind), }
+            quote! { #kind_const => ::core::option::Option::Some(::std::io::ErrorKind::#io_kind), }
         });
         quote! {
             #[doc = " Returns the kind of an I/O error, or `None` for a kind of another category."]
-            pub fn io_kind(&self) -> Option<std::io::ErrorKind> {
+            pub fn io_kind(&self) -> ::core::option::Option<::std::io::ErrorKind> {
                 match *self {
                     #(#arms)*
-                    _ => None,
+                    _ => ::core::option::Option::None,
                 }
             }
         }
@@ -725,12 +741,12 @@ impl<'a> ModuleGenerator<'a> {
         let arms = known.iter().map(|e| {
             let kind_const = self.err_kind_const_path(c, e);
             let io_kind = format_ident!("{}", e.variant_name());
-            quote! { std::io::ErrorKind::#io_kind => #kind_const, }
+            quote! { ::std::io::ErrorKind::#io_kind => #kind_const, }
         });
         let other = other.iter().map(|e| self.err_kind_const_path(c, e));
         quote! {
-            impl core::convert::From<std::io::ErrorKind> for #err_kind_name {
-                fn from(k: std::io::ErrorKind) -> Self {
+            impl ::core::convert::From<::std::io::ErrorKind> for #err_kind_name {
+                fn from(k: ::std::io::ErrorKind) -> Self {
                     match k {
                         #(#arms)*
                         #(_ => #other,)*
@@ -746,10 +762,10 @@ impl<'a> ModuleGenerator<'a> {
         }
         let err_name = self.err_name_ident();
         quote! {
-            impl core::convert::From<std::io::Error> for #err_name {
+            impl ::core::convert::From<::std::io::Error> for #err_name {
                 #[inline]
-                fn from(e: std::io::Error) -> Self {
-                    Self(e.kind().into())
+                fn from(e: ::std::io::Error) -> Self {
+                    Self(::core::convert::Into::into(e.kind()))
                 }
             }
         }
@@ -770,8 +786,8 @@ impl<'a> ModuleGenerator<'a> {
                 let kind_type = type_path_tokens(&w.kind_type);
                 quote! {
                     #categories_mod::#cat_ident => {
-                        let e = <#error_type as core::convert::From<#kind_type>>::from(self.0.wrapped().unwrap());
-                        core::fmt::Display::fmt(&e, f)
+                        let e = <#error_type as ::core::convert::From<#kind_type>>::from(self.0.wrapped().unwrap());
+                        ::core::fmt::Display::fmt(&e, f)
                     }
                 }
             });
@@ -793,10 +809,10 @@ impl<'a> ModuleGenerator<'a> {
 
                 const _: fn(&#error_type) -> #kind_type = <#error_type as tighterror::Error>::kind;
 
-                impl core::convert::From<#error_type> for #err_name {
+                impl ::core::convert::From<#error_type> for #err_name {
                     #[inline]
                     fn from(e: #error_type) -> Self {
-                        Self(tighterror::Error::kind(&e).into())
+                        Self(::core::convert::Into::into(tighterror::Error::kind(&e)))
                     }
                 }
             };
@@ -804,10 +820,10 @@ impl<'a> ModuleGenerator<'a> {
         let io_impl = self.error_io_impl();
         let result_from_err = if self.module.result_from_err() {
             quote! {
-                impl<T> core::convert::From<#err_name> for core::result::Result<T, #err_name> {
+                impl<T> ::core::convert::From<#err_name> for ::core::result::Result<T, #err_name> {
                     #[inline]
                     fn from(err: #err_name) -> Self {
-                        Err(err)
+                        ::core::result::Result::Err(err)
                     }
                 }
             }
@@ -816,14 +832,14 @@ impl<'a> ModuleGenerator<'a> {
         };
         let error_trait = if self.module.error_trait() {
             quote! {
-                impl core::error::Error for #err_name {}
+                impl ::core::error::Error for #err_name {}
             }
         } else {
             TokenStream::default()
         };
         quote! {
             #err_doc
-            #[derive(Debug)]
+            #[derive(::core::fmt::Debug)]
             #[repr(transparent)]
             pub struct #err_name(#err_kind_name);
 
@@ -863,21 +879,21 @@ impl<'a> ModuleGenerator<'a> {
                 }
             }
 
-            impl core::convert::From<#err_kind_name> for #err_name {
+            impl ::core::convert::From<#err_kind_name> for #err_name {
                 #[inline]
                 fn from(kind: #err_kind_name) -> Self {
                     Self(kind)
                 }
             }
 
-            impl core::fmt::Display for #err_name {
+            impl ::core::fmt::Display for #err_name {
                 #[inline]
-                fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
                     #display_tokens
                 }
             }
 
-            impl core::cmp::PartialEq for #err_name {
+            impl ::core::cmp::PartialEq for #err_name {
                 #[doc = " Checks equality based on the error kind only."]
                 #[inline]
                 fn eq(&self, other: &#err_name) -> bool {
@@ -954,14 +970,14 @@ impl<'a> ModuleGenerator<'a> {
         let (fmt_param, display) = self.category_type_display_tokens(c);
         let error_trait = if self.module.error_trait() {
             quote! {
-                impl #generics core::error::Error for #ty {}
+                impl #generics ::core::error::Error for #ty {}
             }
         } else {
             TokenStream::default()
         };
         quote! {
             #doc
-            #[derive(Debug)]
+            #[derive(::core::fmt::Debug)]
             #[non_exhaustive]
             #[allow(clippy::enum_variant_names)]
             pub enum #ty {
@@ -1001,38 +1017,38 @@ impl<'a> ModuleGenerator<'a> {
                 }
             }
 
-            impl #generics core::fmt::Display for #ty {
+            impl #generics ::core::fmt::Display for #ty {
                 #[inline]
-                fn fmt(&self, #fmt_param: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                fn fmt(&self, #fmt_param: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
                     #display
                 }
             }
 
-            impl #generics core::convert::From<#ty> for #err_kind_name {
+            impl #generics ::core::convert::From<#ty> for #err_kind_name {
                 #[inline]
                 fn from(e: #ty) -> Self {
                     e.kind()
                 }
             }
 
-            impl #generics core::convert::From<#ty> for #err_name {
+            impl #generics ::core::convert::From<#ty> for #err_name {
                 #[inline]
                 fn from(e: #ty) -> Self {
                     Self(e.kind())
                 }
             }
 
-            impl #result_generics core::convert::From<#ty> for core::result::Result<T, #ty> {
+            impl #result_generics ::core::convert::From<#ty> for ::core::result::Result<T, #ty> {
                 #[inline]
                 fn from(e: #ty) -> Self {
-                    Err(e)
+                    ::core::result::Result::Err(e)
                 }
             }
 
-            impl #result_generics core::convert::From<#ty> for core::result::Result<T, #err_name> {
+            impl #result_generics ::core::convert::From<#ty> for ::core::result::Result<T, #err_name> {
                 #[inline]
                 fn from(e: #ty) -> Self {
-                    Err(e.into())
+                    ::core::result::Result::Err(::core::convert::Into::into(e))
                 }
             }
 
@@ -1062,7 +1078,7 @@ impl<'a> ModuleGenerator<'a> {
                 bindings.push(quote! { .. });
             }
             Some(quote! {
-                Self::#variant { #(#bindings),* } => core::write!(#f, #format)
+                Self::#variant { #(#bindings),* } => ::core::write!(#f, #format)
             })
         });
         let other = if c.errors.iter().any(|e| e.format.is_none()) {
@@ -1277,7 +1293,7 @@ impl<'a> ModuleGenerator<'a> {
             #[test]
             fn test_category_uniqueness() {
                 use #categories_mod::*;
-                use std::collections::HashSet;
+                use ::std::collections::HashSet;
                 let cats: [#err_cat_name; #n_categories] = #cat_arr;
                 let set: HashSet<#err_cat_name> = cats.iter().copied().collect();
                 assert_eq!(set.len(), #n_categories);
@@ -1369,7 +1385,7 @@ impl<'a> ModuleGenerator<'a> {
             #[test]
             fn test_err_kind_uniqueness() {
                 #use_kinds
-                use std::collections::HashSet;
+                use ::std::collections::HashSet;
                 let errs: [#err_kind_name; #n_errors] = #err_kind_arr;
                 let set: HashSet<#err_kind_name> = errs.iter().copied().collect();
                 assert_eq!(set.len(), #n_errors);
@@ -1391,7 +1407,7 @@ impl<'a> ModuleGenerator<'a> {
             #[test]
             fn test_err_kind_value_uniqueness() {
                 #use_kinds
-                use std::collections::HashSet;
+                use ::std::collections::HashSet;
                 let errs: [#err_kind_name; #n_errors] = #err_kind_arr;
                 let set: HashSet<#private_mod::R> = errs.iter().map(|ec| ec.value()).collect();
                 assert_eq!(set.len(), #n_errors);

@@ -4,8 +4,16 @@
  *
  * See the [category] module for category constants.
  */
+#[derive(
+    ::core::marker::Copy,
+    ::core::clone::Clone,
+    ::core::cmp::Eq,
+    ::core::cmp::PartialEq,
+    ::core::cmp::Ord,
+    ::core::cmp::PartialOrd,
+    ::core::hash::Hash
+)]
 
-#[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[repr(transparent)]
 pub struct ErrorCategory(_p::R);
 
@@ -37,18 +45,18 @@ impl tighterror::Category for ErrorCategory {
 }
 
 
-impl core::fmt::Display for ErrorCategory {
+impl ::core::fmt::Display for ErrorCategory {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.pad(self.name())
     }
 
 }
 
 
-impl core::fmt::Debug for ErrorCategory {
+impl ::core::fmt::Debug for ErrorCategory {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_tuple("ErrorCategory").field(&_p::Ident(self.name())).finish()
     }
 
@@ -60,15 +68,23 @@ impl core::fmt::Debug for ErrorCategory {
  *
  * See the [kind] module for error kind constants.
  */
+#[derive(
+    ::core::marker::Copy,
+    ::core::clone::Clone,
+    ::core::cmp::Eq,
+    ::core::cmp::PartialEq,
+    ::core::cmp::Ord,
+    ::core::cmp::PartialOrd,
+    ::core::hash::Hash
+)]
 
-#[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[repr(transparent)]
-pub struct ErrorKind(core::num::NonZero<_p::R>);
+pub struct ErrorKind(::core::num::NonZero<_p::R>);
 
 impl ErrorKind {
     const fn new(cat: ErrorCategory, variant: _p::R) -> Self {
-        assert!(cat.0 == _p::CAT_MAX);
-        Self(core::num::NonZero::new(variant).unwrap())
+        ::core::assert!(cat.0 == _p::CAT_MAX);
+        Self(::core::num::NonZero::new(variant).unwrap())
     }
 
 
@@ -113,11 +129,11 @@ impl ErrorKind {
 
     /// Creates an error kind from a raw value of the underlying Rust type.
     #[inline]
-    pub fn from_value(value: _p::R) -> Option<Self> {
+    pub fn from_value(value: _p::R) -> ::core::option::Option<Self> {
         if value <= _p::VAR_MAXES[0] {
-            core::num::NonZero::new(value).map(Self)
+            ::core::num::NonZero::new(value).map(Self)
         } else {
-            None
+            ::core::option::Option::None
         }
 
     }
@@ -149,25 +165,25 @@ impl tighterror::Kind for ErrorKind {
 
 
     #[inline]
-    fn from_value(value: Self::R) -> Option<Self> {
+    fn from_value(value: Self::R) -> ::core::option::Option<Self> {
         Self::from_value(value)
     }
 
 }
 
 
-impl core::fmt::Display for ErrorKind {
+impl ::core::fmt::Display for ErrorKind {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.pad(self.name())
     }
 
 }
 
 
-impl core::fmt::Debug for ErrorKind {
+impl ::core::fmt::Debug for ErrorKind {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("ErrorKind")
             .field("cat", &_p::Ident(self.category().name()))
             .field("var", &_p::Ident(self.name()))
@@ -184,7 +200,7 @@ impl core::fmt::Debug for ErrorKind {
  * See the [kind] module for error kind constants.
  */
 
-#[derive(Debug)]
+#[derive(::core::fmt::Debug)]
 #[repr(transparent)]
 pub struct Error(ErrorKind);
 
@@ -231,7 +247,7 @@ impl tighterror::Error for Error {
 }
 
 
-impl core::convert::From<ErrorKind> for Error {
+impl ::core::convert::From<ErrorKind> for Error {
     #[inline]
     fn from(kind: ErrorKind) -> Self {
         Self(kind)
@@ -240,16 +256,16 @@ impl core::convert::From<ErrorKind> for Error {
 }
 
 
-impl core::fmt::Display for Error {
+impl ::core::fmt::Display for Error {
     #[inline]
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.pad(self.kind().display())
     }
 
 }
 
 
-impl core::cmp::PartialEq for Error {
+impl ::core::cmp::PartialEq for Error {
     /// Checks equality based on the error kind only.
     #[inline]
     fn eq(&self, other: &Error) -> bool {
@@ -294,13 +310,13 @@ mod _p {
     pub const CAT_MAX: R = 0;
     pub const VAR_MASK: R = R::MAX >> (R::BITS as usize - VAR_BITS);
     pub static VAR_MAXES: [R; 1] = [3];
-    const _: () = assert!(KIND_BITS <= R::BITS as usize);
-    const _: () = assert!(CAT_BITS <= usize::BITS as usize);
+    const _: () = ::core::assert!(KIND_BITS <= R::BITS as usize);
+    const _: () = ::core::assert!(CAT_BITS <= usize::BITS as usize);
     pub(super) struct Ident<'a>(pub(super) &'a str);
 
-    impl core::fmt::Debug for Ident<'_> {
+    impl ::core::fmt::Debug for Ident<'_> {
         #[inline]
-        fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
             f.pad(self.0)
         }
 
@@ -348,7 +364,7 @@ mod test {
     #[test]
     fn test_category_uniqueness() {
         use category::*;
-        use std::collections::HashSet;
+        use ::std::collections::HashSet;
         let cats: [ErrorCategory; 1] = [GENERAL];
         let set: HashSet<ErrorCategory> = cats.iter().copied().collect();
         assert_eq!(set.len(), 1);
@@ -390,7 +406,7 @@ mod test {
     #[test]
     fn test_err_kind_uniqueness() {
         use kind::*;
-        use std::collections::HashSet;
+        use ::std::collections::HashSet;
         let errs: [ErrorKind; 3] = [BAD_FILE, BAD_ARG, IO_ERROR];
         let set: HashSet<ErrorKind> = errs.iter().copied().collect();
         assert_eq!(set.len(), 3);
@@ -400,7 +416,7 @@ mod test {
     #[test]
     fn test_err_kind_value_uniqueness() {
         use kind::*;
-        use std::collections::HashSet;
+        use ::std::collections::HashSet;
         let errs: [ErrorKind; 3] = [BAD_FILE, BAD_ARG, IO_ERROR];
         let set: HashSet<_p::R> = errs.iter().map(|ec| ec.value()).collect();
         assert_eq!(set.len(), 3);
