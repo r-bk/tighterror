@@ -1,3 +1,5 @@
+#[cfg(windows)]
+use crate::errors::kind::FAILED_TO_WRITE_OUTPUT_FILE;
 use crate::{CodegenOptions, errors::kind::FAILED_TO_READ_OUTPUT_FILE};
 use std::fs;
 
@@ -62,4 +64,38 @@ fn test_update_keeps_the_permissions_of_the_output_file() {
         .mode();
     assert!(code.contains("BAD_ARG"));
     assert_eq!(mode & 0o777, 0o640);
+}
+
+// Checks that a failed update leaves no temporary file behind on Windows,
+// where a read-only output file can't be replaced. The command line tool has
+// a test of the same on Unix.
+#[cfg(windows)]
+#[test]
+fn test_failed_update_removes_the_temporary_file() {
+    // a specification, and a read-only output file with other code
+    let tmp = tempfile::tempdir().expect("temporary directory is created");
+    let spec = tmp.path().join("tighterror.kdl");
+    let output = tmp.path().join("errors.rs");
+    fs::write(&spec, SPEC).expect("specification is written");
+    fs::write(&output, "").expect("output file is written");
+    let mut permissions = fs::metadata(&output)
+        .expect("output file exists")
+        .permissions();
+    permissions.set_readonly(true);
+    fs::set_permissions(&output, permissions).expect("permissions are set");
+
+    // update the output file, which fails to replace it
+    let res = CodegenOptions::new()
+        .spec(spec)
+        .output(output)
+        .update(true)
+        .codegen();
+    assert_eq!(
+        res.expect_err("update fails").kind(),
+        FAILED_TO_WRITE_OUTPUT_FILE
+    );
+
+    // only the specification and the output file are there
+    let files = fs::read_dir(tmp.path()).expect("directory is readable");
+    assert_eq!(files.count(), 2);
 }
