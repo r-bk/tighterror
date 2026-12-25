@@ -56,6 +56,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   }
   ```
 
+- convert a `std::io::Error` into the generated `Error` with `?`. A category
+  that sets `io-error` holds an error for every stable `std::io::ErrorKind`,
+  with its display text:
+
+  ```kdl
+  category Io {
+      spec { io-error #true }
+  }
+  ```
+
+  `ErrorKind::io_kind()` returns the std kind, and a `std::io::ErrorKind`
+  converts into `ErrorKind`. The OS error code and the message of the
+  `std::io::Error` are not kept.
+
 ### Fixed
 
 - the generated unit tests compile in a crate on the 2018 edition.
