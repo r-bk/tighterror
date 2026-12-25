@@ -346,10 +346,10 @@
 //! the number it had: if an error 2 stood before `QUEUE_FULL`, `num=3`
 //! keeps `QUEUE_FULL` and `EMPTY` where they were.
 //!
-//! Never give a new error the number of a removed one, so that a stored value
-//! never changes its meaning. Add it at the end of its category, with a `num`
-//! above every number used so far. Without a `num` it takes the next number,
-//! even if a removed error had it.
+//! Never give a new error the number of a removed one, so that a value never
+//! changes its meaning. Add it at the end of its category, with a `num` above
+//! every number used so far. Without a `num` it takes the next number, even
+//! if a removed error had it.
 //!
 //! All of this holds for categories too.
 //!
