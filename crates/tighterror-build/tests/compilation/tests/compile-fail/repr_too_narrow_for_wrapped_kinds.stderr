@@ -1,0 +1,9 @@
+error[E0080]: evaluation panicked: module `narrow_repr`: `repr u8` holds fewer bits than the error kinds need
+ --> tests/compile-fail/../../../golden/compilation/narrow_repr.rs
+  |
+  |       const _: () = ::core::assert!(
+  |  ___________________^
+  | |         KIND_BITS <= R::BITS as usize,
+  | |         "module `narrow_repr`: `repr u8` holds fewer bits than the error kinds need"
+  | |     );
+  | |_____^ evaluation of `narrow_repr::_p::_` failed here

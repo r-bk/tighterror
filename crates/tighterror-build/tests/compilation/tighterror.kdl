@@ -10,3 +10,35 @@ module errors {
         error IO_ERROR
     }
 }
+
+module wide {
+    spec {
+        variant-bits 7
+        result-from-err #false
+        result-from-err-kind #false
+    }
+    category General { error BAD_FILE; }
+}
+
+module narrow_repr {
+    spec { repr u8 }
+    category Wide {
+        spec {
+            wrap-error-type test_compilation::wide::Error
+            wrap-kind-type test_compilation::wide::ErrorKind
+        }
+    }
+    category General { error BAD_FILE; }
+    category Io { error NOT_FOUND; }
+}
+
+module narrow_variant_bits {
+    spec { variant-bits 6 }
+    category Wide {
+        spec {
+            wrap-error-type test_compilation::wide::Error
+            wrap-kind-type test_compilation::wide::ErrorKind
+        }
+    }
+    category General { error BAD_FILE; }
+}

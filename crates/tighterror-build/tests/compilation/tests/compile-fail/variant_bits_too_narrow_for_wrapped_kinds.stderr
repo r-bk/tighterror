@@ -1,0 +1,9 @@
+error[E0080]: evaluation panicked: module `narrow_variant_bits`: `variant-bits 6` holds fewer bits than the wrapped error kinds need
+ --> tests/compile-fail/../../../golden/compilation/narrow_variant_bits.rs
+  |
+  |       const _: () = ::core::assert!(
+  |  ___________________^
+  | |         VAR_BITS == 6,
+  | |         "module `narrow_variant_bits`: `variant-bits 6` holds fewer bits than the wrapped error kinds need"
+  | |     );
+  | |_____^ evaluation of `narrow_variant_bits::_p::_` failed here
