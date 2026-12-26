@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- deprecate an error or a category with `deprecated`, so that the compiler
+  warns the code that uses it. The warning shows the note, and the docs show
+  the optional `since`:
+
+  ```kdl
+  category Net {
+      error TIMEOUT
+      error SLOW_HOST {
+          spec { deprecated "use TIMEOUT instead" since="1.2.0" }
+      }
+  }
+  ```
+
+  A deprecated category deprecates its errors and its category type too.
+
 ### Fixed
 
 - the generated code compiles when a category is named `A` or `C`, or an error
