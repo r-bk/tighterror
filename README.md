@@ -45,6 +45,7 @@ _tighterror_ tries to achieve the following goals:
 - [x] Wrapped errors of other crates
 - [x] I/O errors, converted from `std::io::Error`
 - [x] Stable error kind values
+- [x] Deprecated errors and categories
 - [x] Code generation
   - [x] in a build script
   - [x] into the source tree
