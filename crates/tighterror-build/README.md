@@ -9,7 +9,7 @@ from a specification file written in KDL.
 [crates-badge]: https://img.shields.io/crates/v/tighterror-build.svg
 [crates-url]: https://crates.io/crates/tighterror-build
 [docs-badge]: https://img.shields.io/docsrs/tighterror-build
-[docs-url]: https://docs.rs/tighterror-build/latest/tighterror-build
+[docs-url]: https://docs.rs/tighterror-build/latest/tighterror_build
 
 The recommended way to use it is a build script, as a build-dependency of
 the project. The cargo plugin [cargo-tighterror], a thin wrapper around the
