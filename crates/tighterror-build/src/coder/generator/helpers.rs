@@ -1,4 +1,4 @@
-use crate::coder::idents;
+use crate::{coder::idents, spec::Deprecated};
 use proc_macro2::{Ident, TokenStream};
 use quote::{format_ident, quote};
 use std::str::FromStr;
@@ -47,6 +47,24 @@ pub fn doc_tokens(doc: &str) -> TokenStream {
 pub fn outer_doc_tokens(doc: &str) -> TokenStream {
     const OUTER: bool = true;
     _doc_tokens(doc, OUTER)
+}
+
+pub fn deprecated_tokens(deprecated: Option<&Deprecated>) -> TokenStream {
+    let Some(Deprecated { note, since }) = deprecated else {
+        return TokenStream::default();
+    };
+    match since {
+        Some(since) => quote! { #[deprecated(since = #since, note = #note)] },
+        None => quote! { #[deprecated(note = #note)] },
+    }
+}
+
+pub fn allow_deprecated_tokens(allow: bool) -> TokenStream {
+    if allow {
+        quote! { #[allow(deprecated)] }
+    } else {
+        TokenStream::default()
+    }
 }
 
 pub fn category_names_mod_ident() -> Ident {

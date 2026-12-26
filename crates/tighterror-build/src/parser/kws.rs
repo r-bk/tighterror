@@ -29,8 +29,10 @@ pub const NUM: &str = "num";
 pub const VARIANT_BITS: &str = "variant-bits";
 pub const EXPLICIT_LAYOUT: &str = "explicit-layout";
 pub const IO_ERROR: &str = "io-error";
+pub const DEPRECATED: &str = "deprecated";
+pub const SINCE: &str = "since";
 
-pub const ALL_KWS: [&str; 30] = [
+pub const ALL_KWS: [&str; 32] = [
     SPEC,
     MODULE,
     CATEGORY,
@@ -61,6 +63,8 @@ pub const ALL_KWS: [&str; 30] = [
     VARIANT_BITS,
     EXPLICIT_LAYOUT,
     IO_ERROR,
+    DEPRECATED,
+    SINCE,
 ];
 
 #[inline]

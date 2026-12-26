@@ -2,7 +2,8 @@ use crate::{
     errors::{TbError, kind::*},
     parser::{helpers::*, kws::*},
     spec::{
-        CategorySpec, ErrorSpec, FieldSpec, MainSpec, ModuleSpec, ReprType, Spec, WrappedSpec,
+        CategorySpec, Deprecated, ErrorSpec, FieldSpec, MainSpec, ModuleSpec, ReprType, Spec,
+        WrappedSpec,
         definitions::{FIRST_CATEGORY_NUMBER, FIRST_ERROR_NUMBER, MAX_NUMBER, MAX_VARIANT_BITS},
         io_errors,
     },
@@ -273,6 +274,7 @@ impl<'a> KdlParser<'a> {
                     WRAP_ERROR_TYPE => error_type = Some(self.type_path(key, sn, v)?),
                     WRAP_KIND_TYPE => kind_type = Some(self.type_path(key, sn, v)?),
                     NUM => c.number = Some(self.number(key, sn, v, FIRST_CATEGORY_NUMBER)?),
+                    DEPRECATED => c.deprecated = Some(self.deprecated(key, sn, v)?),
                     _ => return self.unknown_setting(CATEGORY, key, sn),
                 }
             }
@@ -378,6 +380,7 @@ impl<'a> KdlParser<'a> {
                     DOC_FROM_DISPLAY => e.oes.doc_from_display = Some(self.boolean(key, sn, v)?),
                     FORMAT => e.format = Some(self.string(key, sn, v)?),
                     NUM => e.number = Some(self.number(key, sn, v, FIRST_ERROR_NUMBER)?),
+                    DEPRECATED => e.deprecated = Some(self.deprecated(key, sn, v)?),
                     _ => return self.unknown_setting(ERROR, key, sn),
                 }
             }
@@ -567,17 +570,23 @@ impl<'a> KdlParser<'a> {
                 error!("{}: setting `{key}` takes no block", self.node_pos(s));
                 return BAD_OBJECT_ATTRIBUTE.into();
             }
-            let [entry] = s.entries() else {
-                error!("{}: setting `{key}` takes one value", self.node_pos(s));
+            for e in s.entries() {
+                if let Some(prop) = e.name().map(|p| p.value())
+                    && (key, prop) != (DEPRECATED, SINCE)
+                {
+                    error!(
+                        "{}: setting `{key}` has no property `{prop}`",
+                        self.entry_pos(e)
+                    );
+                    return BAD_VALUE_TYPE.into();
+                }
+            }
+            let values: Vec<_> = s.entries().iter().filter(|e| e.name().is_none()).collect();
+            let [entry] = values.as_slice() else {
+                let what = if key == DEPRECATED { "note" } else { "value" };
+                error!("{}: setting `{key}` takes one {what}", self.node_pos(s));
                 return BAD_VALUE_TYPE.into();
             };
-            if entry.name().is_some() {
-                error!(
-                    "{}: setting `{key}` takes a value, not a property",
-                    self.entry_pos(entry)
-                );
-                return BAD_VALUE_TYPE.into();
-            }
             if !seen.insert(key) {
                 error!("{}: setting `{key}` repeats", self.node_pos(s));
                 return BAD_OBJECT_ATTRIBUTE.into();
@@ -706,6 +715,30 @@ impl<'a> KdlParser<'a> {
                 BAD_VALUE_TYPE.into()
             }
         }
+    }
+
+    fn deprecated(&self, key: &str, n: &KdlNode, v: &KdlValue) -> Result<Deprecated, TbError> {
+        let Some(note) = v.as_string() else {
+            error!(
+                "{}: `{key}` must be a note, e.g. what to use instead: {v}",
+                self.node_pos(n)
+            );
+            return BAD_VALUE_TYPE.into();
+        };
+        let mut since = None;
+        for e in n.entries().iter().filter(|e| e.name().is_some()) {
+            if since.is_some() {
+                error!("{}: `{SINCE}` repeats", self.entry_pos(e));
+                return BAD_OBJECT_ATTRIBUTE.into();
+            }
+            since = Some(self.string_entry(SINCE, e)?);
+        }
+        let d = Deprecated {
+            note: note.to_owned(),
+            since,
+        };
+        self.at(n, check_deprecated(&d))?;
+        Ok(d)
     }
 
     fn ident(&self, key: &str, n: &KdlNode, v: &KdlValue) -> Result<String, TbError> {

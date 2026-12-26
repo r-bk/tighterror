@@ -3,8 +3,8 @@ use crate::{
     errors::TbErrorKind,
     parser::{kdl::*, testing::log_init},
     spec::{
-        CategorySpec, ErrorSpec, FieldSpec, MainSpec, ModuleSpec, OverridableErrorSpec, ReprType,
-        Spec, WrappedSpec,
+        CategorySpec, Deprecated, ErrorSpec, FieldSpec, MainSpec, ModuleSpec, OverridableErrorSpec,
+        ReprType, Spec, WrappedSpec,
     },
 };
 
@@ -1265,4 +1265,142 @@ fn test_bad_io_error() {
         kind(&with_module_spec("io-error #true")),
         BAD_OBJECT_ATTRIBUTE
     );
+}
+
+// Checks the `deprecated` setting of errors and categories: a note and an
+// optional version, where the setting of an error wins over its category's.
+// It simulates a category whose errors move elsewhere, but one of them has a
+// replacement of its own.
+#[test]
+fn test_deprecated() {
+    log_init();
+
+    let deprecated = |note: &str, since: Option<&str>| Deprecated {
+        note: note.into(),
+        since: since.map(Into::into),
+    };
+
+    // the setting of an error, unset, as a note alone and with a version
+    for (setting, expected) in [
+        ("", None),
+        (
+            "deprecated \"use B_ERR instead\"",
+            Some(deprecated("use B_ERR instead", None)),
+        ),
+        (
+            "deprecated \"use B_ERR instead\" since=\"1.2.0\"",
+            Some(deprecated("use B_ERR instead", Some("1.2.0"))),
+        ),
+        (
+            "deprecated since=\"1.2.0\" \"use B_ERR instead\"",
+            Some(deprecated("use B_ERR instead", Some("1.2.0"))),
+        ),
+    ] {
+        let s = in_category("", &format!("error A_ERR {{ spec {{ {setting} }} }}"));
+        let e = ErrorSpec {
+            deprecated: expected,
+            ..error("A_ERR")
+        };
+        assert_eq!(
+            KdlParser::parse_str(&s).unwrap(),
+            spec(vec![module("errors", vec![category("General", vec![e])])]),
+            "{setting}"
+        );
+    }
+
+    // the setting of a category applies to the errors that don't set it, and
+    // the version of a category isn't added to the note of an error
+    let s = in_category(
+        "spec { deprecated \"use Io instead\" since=\"1.2.0\" }",
+        "error A_ERR
+        error B_ERR { spec { deprecated \"use A_ERR instead\" } }",
+    );
+    let s = KdlParser::parse_str(&s).unwrap();
+    let c = &s.modules[0].categories[0];
+    let errors: Vec<_> = c.errors.iter().map(|e| c.error_deprecated(e)).collect();
+    assert_eq!(
+        errors,
+        [
+            Some(&deprecated("use Io instead", Some("1.2.0"))),
+            Some(&deprecated("use A_ERR instead", None)),
+        ]
+    );
+
+    // a category that wraps another error, and one of I/O errors, take it too
+    for source in [
+        "wrap-error-type a::Error; wrap-kind-type a::ErrorKind",
+        "io-error #true",
+    ] {
+        let s = with_wrapping_category(&format!("spec {{ deprecated \"old\"; {source} }}"), "");
+        let s = KdlParser::parse_str(&s).unwrap();
+        let c = s.modules[0].categories.iter().find(|c| c.name == "Text");
+        assert!(c.unwrap().is_deprecated(), "{source}");
+    }
+
+    // on the line of an error, and in the `spec` of a module
+    let s = in_category("", "error A_ERR deprecated=\"old\"");
+    assert_eq!(kind(&s), BAD_OBJECT_ATTRIBUTE);
+    let s = with_module_spec("deprecated \"old\"");
+    assert_eq!(kind(&s), BAD_OBJECT_ATTRIBUTE);
+}
+
+// Checks that `deprecated` rejects a value that isn't a note and a `since`
+// that isn't a semantic version, in an error and in a category. It simulates
+// a crate that deprecates an error without saying what to use instead, and
+// one that writes its version in short.
+#[test]
+fn test_bad_deprecated() {
+    log_init();
+
+    let kinds = |setting: &str| {
+        let error = format!("error A_ERR {{ spec {{ {setting} }} }}");
+        let category = format!("spec {{ {setting} }}");
+        [
+            kind(&in_category("", &error)),
+            kind(&in_category(&category, "error A_ERR")),
+        ]
+    };
+
+    // no note, or a note of another type
+    for bad in [
+        "deprecated",
+        "deprecated #true",
+        "deprecated #false",
+        "deprecated #null",
+        "deprecated 1",
+        "deprecated since=\"1.2.0\"",
+        "deprecated #true since=\"1.2.0\"",
+        "deprecated \"old\" \"older\"",
+        "deprecated \"old\" sinse=\"1.2.0\"",
+        "deprecated \"old\" since=1.2",
+    ] {
+        assert_eq!(kinds(bad), [BAD_VALUE_TYPE; 2], "{bad}");
+    }
+
+    // an empty note, and a repeated version
+    for bad in [
+        "deprecated \"\"",
+        "deprecated \" \"",
+        "deprecated \"old\" since=\"1.2.0\" since=\"1.3.0\"",
+    ] {
+        assert_eq!(kinds(bad), [BAD_OBJECT_ATTRIBUTE; 2], "{bad}");
+    }
+
+    // versions, valid and not
+    for since in ["0.1.0", "10.20.30", "1.0.0-rc.1", "1.0.0-0a+b.01"] {
+        let s = format!("deprecated \"old\" since=\"{since}\"");
+        let s = in_category(&format!("spec {{ {s} }}"), "error A_ERR");
+        assert!(KdlParser::parse_str(&s).is_ok(), "{since}");
+    }
+    for since in [
+        "", "1", "1.2", "v1.2.0", "1.2.0.0", "01.2.0", "1.2.0-", "1.2.0-01", "1.2.0+", " 1.2.0",
+        "1.2.0\\n", "TBD",
+    ] {
+        let bad = format!("deprecated \"old\" since=\"{since}\"");
+        assert_eq!(kinds(&bad), [BAD_OBJECT_ATTRIBUTE; 2], "{since:?}");
+    }
+
+    // a version belongs to `deprecated` only
+    let s = in_category("spec { doc \"Old.\" since=\"1.2.0\" }", "error A_ERR");
+    assert_eq!(kind(&s), BAD_VALUE_TYPE);
 }

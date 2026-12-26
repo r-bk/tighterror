@@ -3,7 +3,7 @@ use crate::{
     common::{casing, format_args},
     errors::{TbError, kind::*},
     parser::kws,
-    spec::{FieldSpec, MainSpec, ModuleSpec, definitions::MAX_NUMBER},
+    spec::{Deprecated, FieldSpec, MainSpec, ModuleSpec, definitions::MAX_NUMBER},
 };
 use convert_case::Case;
 use regex::Regex;
@@ -247,6 +247,34 @@ pub fn check_format(format: &str, fields: &[FieldSpec]) -> Result<(), TbError> {
         }
     }
     Ok(())
+}
+
+pub fn check_deprecated(d: &Deprecated) -> Result<(), TbError> {
+    if d.note.trim().is_empty() {
+        log::error!("`{}` needs a note, it can't be empty", kws::DEPRECATED);
+        return BAD_OBJECT_ATTRIBUTE.into();
+    }
+    if let Some(since) = &d.since
+        && !is_semantic_version(since)
+    {
+        log::error!(
+            "`{}` must be a semantic version, e.g. `1.2.0`: {since}",
+            kws::SINCE
+        );
+        return BAD_OBJECT_ATTRIBUTE.into();
+    }
+    Ok(())
+}
+
+fn is_semantic_version(s: &str) -> bool {
+    let number = "(0|[1-9][0-9]*)";
+    let pre = "(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)";
+    let build = "[0-9A-Za-z-]+";
+    Regex::new(&format!(
+        r"^{number}\.{number}\.{number}(-{pre}(\.{pre})*)?(\+{build}(\.{build})*)?$"
+    ))
+    .unwrap()
+    .is_match(s)
 }
 
 pub fn check_module_name(name: &str) -> Result<(), TbError> {
