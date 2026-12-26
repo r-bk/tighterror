@@ -459,9 +459,9 @@
 //! [`std::io::ErrorKind`]: std::io::ErrorKind
 //! [semantic version]: https://semver.org
 //! [`deprecated` attribute]: https://doc.rust-lang.org/reference/attributes/diagnostics.html#the-deprecated-attribute
-//! [fields]: #fields
+//! [fields]: #fields-1
 //! [numbers]: #numbers
-//! [Layout]: tighterror#layout
+//! [Layout]: tighterror#layout-1
 //! [separate-files]: CodegenOptions::separate_files
 //! [Kind]: tighterror::Kind
 //! [Category]: tighterror::Category

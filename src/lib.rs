@@ -23,10 +23,10 @@
 //!
 //! 1. [Quick Start](#quick-start)
 //! 1. [Concepts](#concepts)
-//!     * [Layout](#layout)
+//!     * [Layout](#layout-1)
 //! 1. [Generated API](#generated-api)
 //!     * [Category Types](#category-types)
-//!         * [Fields](#fields)
+//!         * [Fields](#fields-1)
 //!     * [Wrapped Errors](#wrapped-errors)
 //!     * [I/O Errors](#io-errors)
 //! 1. [Motivation](#motivation)
@@ -420,7 +420,7 @@
 //! }
 //! ```
 //!
-//! [fields-reference]: https://docs.rs/tighterror-build/latest/tighterror_build/#fields
+//! [fields-reference]: https://docs.rs/tighterror-build/latest/tighterror_build/#fields-1
 //!
 //! ## Wrapped Errors
 //!
@@ -643,7 +643,7 @@
 //!
 //! *Error kinds* are constants for this reason. A
 //! [category type](#category-types) is an enum nonetheless, because its
-//! variants carry the [fields](#fields) of the errors, as the variants of a
+//! variants carry the [fields](#fields-1) of the errors, as the variants of a
 //! Rust enum do.
 
 #![no_std]
