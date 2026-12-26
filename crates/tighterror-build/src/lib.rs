@@ -226,6 +226,7 @@
 //! | `wrap-kind-type`   | string       | none          | Path of the wrapped [Kind] struct.      |
 //! | `io-error`         | bool         | `#false`      | Hold the I/O errors, see below.         |
 //! | `num`              | integer      | see [numbers] | Number of the category.                 |
+//! | `deprecated`       | string       | none          | [Deprecate](#deprecation) the category. |
 //!
 //! A category that sets `wrap-error-type` and `wrap-kind-type`
 //! [wraps][wrapped-errors] the errors of another crate. It sets both, holds
@@ -347,9 +348,59 @@
 //! | `doc-from-display` | bool    | `#false`      | Use a set `display` as the doc when `doc` is unset. |
 //! | `format`           | string  | none          | The `Display` text of a variant with [fields].      |
 //! | `num`              | integer | see [numbers] | Number of the error in its category.                |
+//! | `deprecated`       | string  | none          | [Deprecate](#deprecation) the error.                |
 //!
 //! `doc-from-display` set on an error wins over its category, and a
 //! category's wins over its module.
+//!
+//! ## Deprecation
+//!
+//! `deprecated` marks an error or a category with the [`deprecated`
+//! attribute], so that the compiler warns the code that uses it, e.g. before
+//! a release that removes it. Its value is a note, which the warning shows,
+//! so let it say what to use instead. An optional `since` is the [semantic
+//! version] that deprecates the item, which the docs show:
+//!
+//! ```kdl
+//! module errors {
+//!     category Net {
+//!         error TIMEOUT
+//!         error SLOW_HOST {
+//!             spec { deprecated "use TIMEOUT instead" since="1.2.0" }
+//!         }
+//!     }
+//!     category Proxy {
+//!         spec { deprecated "proxies are not supported anymore" }
+//!         error NO_PROXY
+//!     }
+//! }
+//! ```
+//!
+//! ```text
+//! warning: use of deprecated constant `errors::kind::SLOW_HOST`: use TIMEOUT instead
+//! ```
+//!
+//! A deprecated error deprecates its `kind` constant, and its variant in a
+//! [category type](#category-types). A deprecated category deprecates its
+//! `category` constant, its category type and its errors. In a category that
+//! [wraps][wrapped-errors] the errors of another crate only the `category`
+//! constant is deprecated.
+//!
+//! An error in a deprecated category may have a `deprecated` of its own. It
+//! replaces the note and the `since` of the category.
+//!
+//! Everything else stays the same: a deprecated error keeps its name, text and
+//! number, and still converts into [Error].
+//!
+//! There is no setting for a whole module. To deprecate one, put the attribute
+//! on the `mod` that includes its code:
+//!
+//! ```text
+//! #[deprecated(note = "use net_errors instead")]
+//! pub mod errors {
+//!     tighterror::include_errors!(errors);
+//! }
+//! ```
 //!
 //! ## Numbers
 //!
@@ -406,6 +457,8 @@
 //! [category-types]: tighterror#category-types
 //! [io-errors]: tighterror#io-errors
 //! [`std::io::ErrorKind`]: std::io::ErrorKind
+//! [semantic version]: https://semver.org
+//! [`deprecated` attribute]: https://doc.rust-lang.org/reference/attributes/diagnostics.html#the-deprecated-attribute
 //! [fields]: #fields
 //! [numbers]: #numbers
 //! [Layout]: tighterror#layout
