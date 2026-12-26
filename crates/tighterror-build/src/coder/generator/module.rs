@@ -511,6 +511,12 @@ impl<'a> ModuleGenerator<'a> {
         let wrapped_impls = self.error_kind_wrapped_impls();
         let io_kind_tokens = self.error_kind_io_kind_tokens();
         let io_impl = self.error_kind_io_impl();
+        let allow_deprecated = allow_deprecated_tokens(
+            self.module
+                .categories
+                .iter()
+                .any(|c| c.is_deprecated() && (c.wrapped.is_some() || c.io_error())),
+        );
 
         quote! {
             #err_kind_doc
@@ -526,6 +532,7 @@ impl<'a> ModuleGenerator<'a> {
             #[repr(transparent)]
             pub struct #err_kind_name(::core::num::NonZero<#private_mod::R>);
 
+            #allow_deprecated
             impl #err_kind_name {
                 const fn new(cat: #err_cat_name, variant: #private_mod::R) -> Self {
                     #err_kind_new_tokens
@@ -694,13 +701,16 @@ impl<'a> ModuleGenerator<'a> {
         for (c, w) in self.wrapped_categories() {
             let cat_ident = format_ident!("{}", c.ident_name());
             let kind_type = type_path_tokens(&w.kind_type);
+            let allow_deprecated = allow_deprecated_tokens(c.is_deprecated());
             tokens = quote! {
                 #tokens
 
+                #allow_deprecated
                 impl tighterror::Wraps<#kind_type> for #err_kind_name {
                     const CATEGORY: #err_cat_name = #categories_mod::#cat_ident;
                 }
 
+                #allow_deprecated
                 impl ::core::convert::From<#kind_type> for #err_kind_name {
                     #[inline]
                     fn from(k: #kind_type) -> Self {
@@ -744,7 +754,9 @@ impl<'a> ModuleGenerator<'a> {
             quote! { ::std::io::ErrorKind::#io_kind => #kind_const, }
         });
         let other = other.iter().map(|e| self.err_kind_const_path(c, e));
+        let allow_deprecated = allow_deprecated_tokens(c.is_deprecated());
         quote! {
+            #allow_deprecated
             impl ::core::convert::From<::std::io::ErrorKind> for #err_kind_name {
                 fn from(k: ::std::io::ErrorKind) -> Self {
                     match k {
@@ -800,6 +812,8 @@ impl<'a> ModuleGenerator<'a> {
         } else {
             own_display_tokens
         };
+        let allow_deprecated =
+            allow_deprecated_tokens(self.wrapped_categories().any(|(c, _)| c.is_deprecated()));
         let mut wrapped_impls = TokenStream::default();
         for (_, w) in self.wrapped_categories() {
             let error_type = type_path_tokens(&w.error_type);
@@ -886,6 +900,7 @@ impl<'a> ModuleGenerator<'a> {
                 }
             }
 
+            #allow_deprecated
             impl ::core::fmt::Display for #err_name {
                 #[inline]
                 fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -933,11 +948,16 @@ impl<'a> ModuleGenerator<'a> {
         let categories_mod = categories_mod_ident();
         let cat_ident = format_ident!("{}", c.ident_name());
         let doc = doc_tokens(&format!("Error type of the {} category.", c.name));
+        let deprecated = deprecated_tokens(c.deprecated.as_ref());
+        let allow_deprecated = allow_deprecated_tokens(c.is_deprecated());
+        let allow_deprecated_errors = allow_deprecated_tokens(c.has_deprecations());
         let variants = c.errors.iter().map(|e| {
             let doc = doc_tokens(self.module.err_kind_const_doc(c, e));
+            let deprecated = deprecated_tokens(e.deprecated.as_ref());
             let variant = format_ident!("{}", e.variant_name());
             if e.fields.is_empty() {
                 return quote! {
+                    #deprecated
                     #doc
                     #variant
                 };
@@ -952,6 +972,7 @@ impl<'a> ModuleGenerator<'a> {
                 }
             });
             quote! {
+                #deprecated
                 #doc
                 #variant {
                     #(#fields),*
@@ -970,6 +991,7 @@ impl<'a> ModuleGenerator<'a> {
         let (fmt_param, display) = self.category_type_display_tokens(c);
         let error_trait = if self.module.error_trait() {
             quote! {
+                #allow_deprecated
                 impl #generics ::core::error::Error for #ty {}
             }
         } else {
@@ -980,10 +1002,12 @@ impl<'a> ModuleGenerator<'a> {
             #[derive(::core::fmt::Debug)]
             #[non_exhaustive]
             #[allow(clippy::enum_variant_names)]
+            #deprecated
             pub enum #ty {
                 #(#variants),*
             }
 
+            #allow_deprecated_errors
             impl #generics #ty {
                 #[doc = " Returns the error kind."]
                 #[inline]
@@ -1006,6 +1030,7 @@ impl<'a> ModuleGenerator<'a> {
                 }
             }
 
+            #allow_deprecated
             impl #generics tighterror::Error for #ty {
                 type R = #private_mod::R;
                 type Category = #err_cat_name;
@@ -1017,6 +1042,7 @@ impl<'a> ModuleGenerator<'a> {
                 }
             }
 
+            #allow_deprecated_errors
             impl #generics ::core::fmt::Display for #ty {
                 #[inline]
                 fn fmt(&self, #fmt_param: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -1024,6 +1050,7 @@ impl<'a> ModuleGenerator<'a> {
                 }
             }
 
+            #allow_deprecated
             impl #generics ::core::convert::From<#ty> for #err_kind_name {
                 #[inline]
                 fn from(e: #ty) -> Self {
@@ -1031,6 +1058,7 @@ impl<'a> ModuleGenerator<'a> {
                 }
             }
 
+            #allow_deprecated
             impl #generics ::core::convert::From<#ty> for #err_name {
                 #[inline]
                 fn from(e: #ty) -> Self {
@@ -1038,6 +1066,7 @@ impl<'a> ModuleGenerator<'a> {
                 }
             }
 
+            #allow_deprecated
             impl #result_generics ::core::convert::From<#ty> for ::core::result::Result<T, #ty> {
                 #[inline]
                 fn from(e: #ty) -> Self {
@@ -1045,6 +1074,7 @@ impl<'a> ModuleGenerator<'a> {
                 }
             }
 
+            #allow_deprecated
             impl #result_generics ::core::convert::From<#ty> for ::core::result::Result<T, #err_name> {
                 #[inline]
                 fn from(e: #ty) -> Self {
@@ -1138,8 +1168,11 @@ impl<'a> ModuleGenerator<'a> {
         } else {
             TokenStream::default()
         };
+        let allow_deprecated =
+            allow_deprecated_tokens(self.own_categories().any(|c| c.has_deprecations()));
         quote! {
             #[doc = " Error kind constants."]
+            #allow_deprecated
             pub mod #err_kinds_mod {
                 #use_tokens
                 #tokens
@@ -1154,9 +1187,11 @@ impl<'a> ModuleGenerator<'a> {
             let err_value = self.usize_to_repr_type_literal(n).unwrap();
             let err_ident = format_ident!("{}", e.name);
             let err_doc = doc_tokens(self.module.err_kind_const_doc(c, e));
+            let deprecated = deprecated_tokens(c.error_deprecated(e));
             tokens = quote! {
                 #tokens
 
+                #deprecated
                 #err_doc
                 pub const #err_ident: _EK = _EK::new(_c::#cat_ident, #err_value);
             };
@@ -1171,7 +1206,9 @@ impl<'a> ModuleGenerator<'a> {
             let cat_value = self.usize_to_repr_type_literal(n).unwrap();
             let cat_name_upper_snake = format_ident!("{}", c.ident_name());
             let const_doc = doc_tokens(self.module.cat_const_doc(c));
+            let deprecated = deprecated_tokens(c.deprecated.as_ref());
             let single = quote! {
+                #deprecated
                 #const_doc
                 pub const #cat_name_upper_snake: _C = _C::new(#cat_value);
             };
@@ -1182,8 +1219,11 @@ impl<'a> ModuleGenerator<'a> {
         }
 
         let categories_mod = categories_mod_ident();
+        let allow_deprecated =
+            allow_deprecated_tokens(self.module.categories.iter().any(|c| c.is_deprecated()));
         quote! {
             #[doc = " Error category constants."]
+            #allow_deprecated
             pub mod #categories_mod {
                 use super::#err_cat_name as _C;
                 #tokens
@@ -1195,8 +1235,10 @@ impl<'a> ModuleGenerator<'a> {
         let tests_mod = tests_mod_ident();
         if self.opts.test {
             let test_tokens = self.test_tokens_impl();
+            let allow_deprecated = allow_deprecated_tokens(self.module.has_deprecations());
             quote! {
                 #[cfg(test)]
+                #allow_deprecated
                 mod #tests_mod {
                     use super::*;
                     #test_tokens

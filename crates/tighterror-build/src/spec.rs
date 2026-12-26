@@ -9,6 +9,9 @@ pub use category::*;
 
 pub mod definitions;
 
+mod deprecated;
+pub use deprecated::*;
+
 mod io_error;
 pub use io_error::*;
 

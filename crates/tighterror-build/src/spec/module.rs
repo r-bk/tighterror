@@ -44,6 +44,10 @@ impl ModuleSpec {
         self.categories.iter().any(|c| c.wrapped.is_some())
     }
 
+    pub fn has_deprecations(&self) -> bool {
+        self.categories.iter().any(|c| c.has_deprecations())
+    }
+
     pub fn io_category(&self) -> Option<&CategorySpec> {
         self.categories.iter().find(|c| c.io_error())
     }

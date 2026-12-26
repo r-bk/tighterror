@@ -1,3 +1,4 @@
+use super::Deprecated;
 use crate::common::casing;
 use convert_case::Case;
 
@@ -15,6 +16,7 @@ pub struct ErrorSpec {
     pub fields: Vec<FieldSpec>,
     pub format: Option<String>,
     pub number: Option<usize>,
+    pub deprecated: Option<Deprecated>,
 }
 
 #[derive(Clone, Debug, Default, Eq, PartialEq)]

@@ -1,7 +1,7 @@
 use crate::{
     common::casing,
     spec::{
-        ErrorSpec, OverridableErrorSpec,
+        Deprecated, ErrorSpec, OverridableErrorSpec,
         definitions::{CATEGORY_TYPE_SUFFIX, DEFAULT_IO_ERROR, FIRST_ERROR_NUMBER},
     },
 };
@@ -22,6 +22,7 @@ pub struct CategorySpec {
     pub category_type_name: Option<String>,
     pub number: Option<usize>,
     pub io_error: Option<bool>,
+    pub deprecated: Option<Deprecated>,
 }
 
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -60,6 +61,18 @@ impl CategorySpec {
 
     pub fn io_error(&self) -> bool {
         self.io_error.unwrap_or(DEFAULT_IO_ERROR)
+    }
+
+    pub fn is_deprecated(&self) -> bool {
+        self.deprecated.is_some()
+    }
+
+    pub fn error_deprecated<'a>(&'a self, e: &'a ErrorSpec) -> Option<&'a Deprecated> {
+        e.deprecated.as_ref().or(self.deprecated.as_ref())
+    }
+
+    pub fn has_deprecations(&self) -> bool {
+        self.is_deprecated() || self.errors.iter().any(|e| e.deprecated.is_some())
     }
 
     pub fn lifetimes(&self) -> Vec<String> {

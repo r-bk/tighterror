@@ -3,6 +3,7 @@ members = [
     "category_types",
     "custom_repr",
     "custom_type_names",
+    "deprecated",
     "flat_kinds",
     "full_width_categories",
     "io_error",

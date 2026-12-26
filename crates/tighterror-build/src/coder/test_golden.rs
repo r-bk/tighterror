@@ -78,6 +78,10 @@ const CASES: &[Case] = &[
     ),
     Case {
         separate_files: true,
+        ..build_case("tests/extra/deprecated/tighterror.kdl", "deprecated")
+    },
+    Case {
+        separate_files: true,
         ..build_case("tests/extra/module_docs/tighterror.kdl", "module_docs")
     },
     Case {

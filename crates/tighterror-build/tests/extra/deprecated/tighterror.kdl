@@ -1,0 +1,74 @@
+module errors {
+    category Parser {
+        spec { category-type #true }
+        error BAD_TOKEN display="Decoded an invalid token." {
+            spec {
+                deprecated "use INVALID_TOKEN instead"
+                doc """
+                    The parser decoded a bad token.
+                    The input is not valid.
+                    """
+                format "invalid token {token:?}"
+            }
+            field token type="&'a str"
+        }
+        error INVALID_TOKEN
+        error QUEUE_FULL {
+            spec {
+                deprecated "the queue has no limit anymore, so none of the functions return it" since="1.2.0"
+                doc "The queue is full."
+            }
+        }
+    }
+    category Net {
+        spec {
+            category-type #true
+            deprecated "use the errors of Io instead" since="1.3.0"
+            doc """
+                Network errors.
+                The I/O errors replace them.
+                """
+        }
+        error NO_ROUTE display="There is no route to the host."
+        error SLOW_HOST {
+            spec { deprecated "use TIMEOUT instead" }
+        }
+    }
+    category Io {
+        error NOT_FOUND
+        error TIMEOUT
+    }
+}
+
+module nested {
+    spec { flat-kinds #false }
+    category Parser {
+        error BAD_TOKEN {
+            spec { deprecated "every token is valid" }
+        }
+        error QUEUE_FULL
+    }
+    category Net {
+        spec { deprecated "the network is always up" }
+        error BAD_TOKEN
+    }
+}
+
+module sources {
+    category Text {
+        spec {
+            deprecated "the text errors move to a crate of their own"
+            wrap-error-type test_wrap_text::errors::Error
+            wrap-kind-type test_wrap_text::errors::ErrorKind
+        }
+    }
+    category Os {
+        spec {
+            deprecated "the crate does no I/O"
+            io-error #true
+        }
+    }
+    category General {
+        error BAD_ARG
+    }
+}
